@@ -34,6 +34,7 @@ Orion's Arm allows one reactionless drive, the **void mote**, built on a Van Den
   - [`NoReaction/DriveClassifier.lean`](lean/NoReaction/DriveClassifier.lean) — master propellantless drive classification theorems and sharp $\frac{1}{\sqrt{3}}$ zero-tide tractor theorem.
 - [`src/`](src/): Standalone symbolic & numerical solvers (`python3 src/<script>.py`):
   - [`src/void_mote.py`](src/void_mote.py) — SymPy 4D Christoffel/Einstein tetrad derivations + 50-digit `mpmath` Van Den Broeck / ESAA / Natário integrals.
+  - [Coupled Einstein–scalar rest releases](docs/dynamical-warp-acceleration.md) — positive- and zero-ADM-mass initial data, an internal momentum pulse, axisymmetric 3+1 BSSN evolution, and scalar and gravitational-wave momentum extraction. [Runner](src/dynamical_warp.py)
   - [`src/void_pocket.py`](src/void_pocket.py) — single & $K$-nested pocket Hamiltonian constraint + $1\text{ pm}$ horizon & loading audit.
   - [`src/kugelblitz_control.py`](src/kugelblitz_control.py) — SB vs. Standard Model black-hole evaporation, QED/QCD beam optical depths, and delayed feedback DDE solver.
   - [`src/void_factory_binary.py`](src/void_factory_binary.py) — Brill–Lindquist apparent-horizon BVP solver, saddle Weyl curvature, PW/1PN eccentric orbits, and rod wave-ringdown stress.
