@@ -887,84 +887,162 @@ def schedule(ramp, cruise, g, c):
     )
 
 
-def rod_radiation(mass, L=100.0, ramp=86400.0, cruise=86400.0, order=32):
-    """Linearized retarded TT flux from a conserved, Born-rigid signed rod on flat space.
+class RetardedRod:
+    """The conserved finite rod, evaluated on past light cones of null infinity."""
 
-    Integrate over observer angle, midpoint proper time and source rest coordinate.
-    The short light-cone time offset is solved directly to avoid subtracting trip times.
-    """
+    c, G, g = 299792458.0, 6.67430e-11, 9.80665
+
+    def __init__(self, mass, L, ramp, cruise, source_order=6):
+        import numpy as np
+        from numpy.polynomial.legendre import leggauss
+
+        self.mass, self.L = mass, L
+        if not 0 < L * self.g / (2 * self.c**2) < 1:
+            raise ValueError("rigid worldtube crosses its acceleration horizon")
+        self.legs = schedule(ramp, cruise, self.g, self.c)
+        spans, self.starts, self.ends = np.array(self.legs).T
+        self.edges = np.r_[0.0, np.cumsum(spans)]
+        self.etas = np.r_[0.0, np.cumsum(spans * (self.starts + self.ends) / (2 * self.c))]
+        x, self.wx = leggauss(source_order)
+        self.X = x * L / 2
+
+    def motion(self, t):
+        import numpy as np
+
+        i = np.clip(np.searchsorted(self.edges, t, side="right") - 1, 0, len(self.legs) - 1)
+        span = self.edges[i + 1] - self.edges[i]
+        s = np.clip(t - self.edges[i], 0, span)
+        angle = pi * s / span
+        mean, diff = (self.starts[i] + self.ends[i]) / 2, (self.starts[i] - self.ends[i]) / 2
+        eta = self.etas[i] + (mean * s + diff * span * np.sin(angle) / pi) / self.c
+        active = (t >= 0) & (t < self.edges[-1])
+        return (
+            np.where(active, np.cosh(eta), 1.0),
+            np.where(active, np.sinh(eta), 0.0),
+            np.where(active, mean + diff * np.cos(angle), 0.0),
+            np.where(active, -diff * pi * np.sin(angle) / span, 0.0),
+        )
+
+    def intensity(self, tau, mu):
+        """dE/(dU du), midpoint dU/dtau and the largest delay residual in s."""
+        import numpy as np
+
+        tau, mu = np.asarray(tau)[..., None], np.asarray(mu)[..., None]
+        ch, sh, _, _ = self.motion(tau)
+        D = ch - mu * sh
+        dtau = -self.X * (sh - mu * ch) / (self.c * D)
+        for _ in range(3):
+            cm, sm, _, _ = self.motion(tau + dtau / 2)
+            cx, sx, acc, jerk = self.motion(tau + dtau)
+            DX, JX = cx - mu * sx, sx - mu * cx
+            N = 1 + self.X * acc / self.c**2
+            residual = dtau * (D + 4 * (cm - mu * sm) + DX) / 6 + self.X * JX / self.c
+            dtau -= residual / (N * DX)
+        deriv = jerk / (N**3 * DX**4) - 3 * acc**2 * JX / (self.c * N**2 * DX**5)
+        amp = self.mass * self.L / 2 * (deriv @ self.wx)
+        intensity = self.G / (2 * self.c**5) * (1 - mu[..., 0] ** 2) ** 2 * amp**2
+        return intensity, D[..., 0], np.max(np.abs(residual))
+
+    def flux_at_U(self, U, order=32):
+        """Lab energy and axial momentum flux on a single constant-U cut (seconds)."""
+        import numpy as np
+        from numpy.polynomial.legendre import leggauss
+
+        nodes, weights = leggauss(order)
+
+        # t,z/c of reference events. Origin is the midpoint at initial turn-on.
+        def displacements(lo, span):
+            half = np.asarray(span) / 2
+            ch, sh, _, _ = self.motion(np.asarray(lo)[..., None] + half[..., None] * (1 + nodes))
+            return half * (ch @ weights), half * (sh @ weights)
+
+        dt, dz = displacements(self.edges[:-1], np.diff(self.edges))
+        t, z = np.r_[0.0, np.cumsum(dt)], np.r_[0.0, np.cumsum(dz)]
+        # Split where either rod endpoint on a leg boundary intersects the cut.
+        ch, sh, _, _ = self.motion(self.edges)
+        breaks = [-1.0, 1.0]
+        for offset in (-self.L / (2 * self.c), 0.0, self.L / (2 * self.c)):
+            zp = z + offset * ch
+            nonzero = zp != 0
+            crossings = (t + offset * sh - U)[nonzero] / zp[nonzero]
+            breaks.extend(crossings[(crossings > -1) & (crossings < 1)])
+        breaks = np.unique(breaks)
+        widths = np.diff(breaks) / 2
+        mu = (breaks[:-1, None] + widths[:, None] * (1 + nodes)).ravel()
+        wu = (widths[:, None] * weights).ravel()
+        cuts = t - mu[:, None] * z
+        i = np.clip(np.sum(U >= cuts, axis=1) - 1, 0, len(self.legs) - 1)
+        left, right = self.edges[i], self.edges[i + 1]
+        delta = U - (t[i] - mu * z[i])
+        # The reference worldline is inertial before and after the schedule.
+        tau = left + delta
+        inside = (U >= cuts[:, 0]) & (U <= cuts[:, -1])
+        tau[~inside] = np.where(U < cuts[~inside, 0], U, self.edges[-1] + U - cuts[~inside, -1])
+        for _ in range(8):
+            ds = np.clip(tau[inside], left[inside], right[inside]) - left[inside]
+            dt, dz = displacements(left[inside], ds)
+            ch, sh, _, _ = self.motion(left[inside] + ds)
+            tau[inside] = (
+                left[inside] + ds - (dt - mu[inside] * dz - delta[inside]) / (ch - mu[inside] * sh)
+            )
+        intensity, _, _ = self.intensity(tau, mu)
+        return wu @ intensity, (wu * mu) @ intensity / self.c
+
+
+def rod_radiation(mass, L=100.0, ramp=86400.0, cruise=86400.0, order=32, source_order=6):
+    """Integrate the retarded GW four-momentum on cones through the finite trip."""
     import numpy as np
     from numpy.polynomial.legendre import leggauss
 
-    c, G, g = 299792458.0, 6.67430e-11, 9.80665
-    if not 0 < L * g / (2 * c * c) < 1:
-        raise ValueError("rigid worldtube crosses its acceleration horizon")
-    legs = schedule(ramp, cruise, g, c)
-    # Pad the endpoints with motion at rest for light cones crossing a throttle change.
-    edges = np.array([0.0] + list(np.cumsum([s[0] for s in legs])))
-    starts, ends = np.array([s[1:] for s in legs]).T
-    etas = np.r_[0.0, np.cumsum(np.diff(edges) * (starts + ends) / (2 * c))]
-
-    def motion(t):
-        i = np.clip(np.searchsorted(edges, t, side="right") - 1, 0, len(legs) - 1)
-        span = edges[i + 1] - edges[i]
-        s = np.clip(t - edges[i], 0, span)
-        angle = pi * s / span
-        mean, diff = (starts[i] + ends[i]) / 2, (starts[i] - ends[i]) / 2
-        eta = etas[i] + (mean * s + diff * span * np.sin(angle) / pi) / c
-        return (
-            np.cosh(eta),
-            np.sinh(eta),
-            mean + diff * np.cos(angle),
-            -diff * pi * np.sin(angle) / span,
-        )
-
+    rod = RetardedRod(mass, L, ramp, cruise, source_order)
+    edges, c, G = rod.edges, rod.c, rod.G
     nodes, weights = leggauss(order)
-    mu = nodes[None, :, None]
-    X, wx = leggauss(6)
-    X = X[None, None, :] * L / 2
-    # Break at the midpoint-worldline images of the segment ends and include the
-    # adjacent light-crossing intervals in which the two ends see different ramps.
+    mu = nodes[None, :]
     light = L / c
-    coast_midpoint = (edges[3] + edges[4]) / 2
-    breaks = np.unique(np.r_[edges - light, edges, edges + light, coast_midpoint])
-    energy = boost_energy = boost_octupole = 0.0
-    max_delay_residual = 0.0
+    half_coast = (edges[3] + edges[4]) / 2
+    breaks = np.unique(np.r_[edges - light, edges, edges + light, half_coast])
+    energy = boost_energy = boost_octupole = max_delay = 0.0
+    momentum = np.zeros(7)
+    comoving = np.zeros(7)
     for lo, hi in zip(breaks, breaks[1:]):
-        tau = ((lo + hi) / 2 + nodes * (hi - lo) / 2)[:, None, None]
-        ch, sh, midpoint_acc, _ = motion(tau)
-        if hi <= coast_midpoint:
-            # Lab energy of the instantaneous rest-frame mass octupole at leading
-            # order in source size. A pure l=3 intensity is fore-aft symmetric.
-            rest_power = (24 / 35) * G * (mass * L) ** 2 * midpoint_acc**4 / c**7
-            boost_octupole += (hi - lo) / 2 * (weights @ (ch * rest_power).ravel())
-        D = ch - mu * sh
-        dtau = -X * (sh - mu * ch) / (c * D)
-        for _ in range(2):
-            cm, sm, _, _ = motion(tau + dtau / 2)
-            ch, sh, acc, jerk = motion(tau + dtau)
-            DX, JX = ch - mu * sh, sh - mu * ch
-            N = 1 + X * acc / c**2
-            residual = dtau * (D + 4 * (cm - mu * sm) + DX) / 6 + X * JX / c
-            dtau -= residual / (N * DX)
-        max_delay_residual = max(max_delay_residual, np.max(np.abs(residual)))
-        deriv = jerk / (N**3 * DX**4) - 3 * acc**2 * JX / (c * N**2 * DX**5)
-        amp = mass * (L / 2) * np.sum(deriv * wx, axis=2)
-        integrand = D[:, :, 0] * (1 - mu[:, :, 0] ** 2) ** 2 * amp**2
-        emitted = G / (2 * c**5) * (hi - lo) / 2 * (weights @ integrand @ weights)
+        tau = (lo + hi) / 2 + nodes * (hi - lo) / 2
+        ch, sh, acc, _ = rod.motion(tau)
+        intensity, D, delay = rod.intensity(tau[:, None], mu)
+        max_delay = max(max_delay, delay)
+        wt = weights * (hi - lo) / 2
+        power = (D * intensity) @ weights
+        force = (D * intensity) @ (nodes * weights) / c
+        emitted = wt @ power
         energy += emitted
-        if hi <= coast_midpoint:
+        leg = np.clip(np.searchsorted(edges, (lo + hi) / 2) - 1, 0, 6)
+        momentum[leg] += wt @ force
+        comoving[leg] += wt @ (ch * force - sh * power / c)
+        if hi <= half_coast:
             boost_energy += emitted
+            boost_octupole += wt @ (ch * (24 / 35) * G * (mass * L) ** 2 * acc**4 / c**7)
+    # Compact rest-frame interference integrates to a boundary term on each leg.
+    interference = np.array(
+        [(16 / 105) * G * (mass * L) ** 2 * (end**3 - start**3) / c**7 for _, start, end in rod.legs]
+    )
+    net = sum(momentum)
     return dict(
         rod_retarded_energy_J=energy,
         boost_retarded_energy_J=boost_energy,
         boost_compact_octupole_J=boost_octupole,
         rod_energy_fraction=energy / (mass * c**2),
-        light_cone_residual_s=max_delay_residual,
+        rod_GW_momentum_kg_m_s=net,
+        source_recoil_kg_m_s=-net,
+        spinup_GW_momentum_kg_m_s=sum(momentum[:3]),
+        coast_GW_momentum_kg_m_s=momentum[3],
+        brake_GW_momentum_kg_m_s=sum(momentum[4:]),
+        rest_first_ramp_momentum_kg_m_s=comoving[0],
+        rest_compact_first_ramp_kg_m_s=interference[0],
+        rest_seven_leg_max_error_in_ramp_units=max(abs(comoving - interference)) / interference[0],
+        light_cone_residual_s=max_delay,
     )
 
 
-def flight_example(mass, L=100.0, ramp=86400.0, cruise=86400.0):
+def flight_example(mass, L=100.0, ramp=86400.0, cruise=86400.0, retarded_time=None):
     """Special-relativistic reference worldline with half-cosine throttle ramps."""
     from scipy.integrate import quad
 
@@ -995,12 +1073,19 @@ def flight_example(mass, L=100.0, ramp=86400.0, cruise=86400.0):
     force = mass * (g - grav)
     # Leading, slow-motion quadrupole diagnostic for the first ramp only.
     radiation = (8 / 15) * G * (mass * L) ** 2 / c**5 * g**2 * pi**2 / (8 * ramp)
+    cut = ramp / 2 if retarded_time is None else retarded_time
+    power, force_z = RetardedRod(mass, L, ramp, cruise).flux_at_U(cut)
     return dict(
         proper_time_s=tau,
         coordinate_time_s=t,
         range_m=z,
         final_rapidity=eta,
         cruise_gamma=cosh(target),
+        delivery_mass_ratio_at_cruise=cosh(target) + abs(sinh(target)),
+        delivery_mass_ratio_at_rest=1.0,
+        flux_retarded_cut_s=cut,
+        GW_power_on_cut_W=power,
+        GW_z_momentum_flux_on_cut_N=force_z,
         gravity_m_s2=grav,
         thrust_N=force,
         coast_force_N=-mass * grav,
@@ -1033,8 +1118,17 @@ def verify():
     assert vp == vm and xp == xm and vp > 0.99 * 299792458
     binary_example(10**9)
     binary_example(10**9, neutral=False)
-    radiation = flight_example(10**9)["rod_retarded_energy_J"]
-    assert abs(radiation / rod_radiation(10**9, order=48)["rod_retarded_energy_J"] - 1) < 1e-8
+    trip = flight_example(10**9)
+    fine = rod_radiation(10**9, order=48, source_order=10)
+    for name in ("rod_retarded_energy_J", "rod_GW_momentum_kg_m_s"):
+        assert abs(trip[name]/fine[name] - 1) < 1e-8
+    assert 0 < fine["rod_GW_momentum_kg_m_s"] * 299792458 < fine["rod_retarded_energy_J"]
+    assert fine["rest_seven_leg_max_error_in_ramp_units"] < 1e-8
+    assert abs(trip["delivery_mass_ratio_at_cruise"] - sqrt(11.5)) < 2e-14
+    rod = RetardedRod(1e9, 100., 86400., 86400., source_order=10)
+    power, force = rod.flux_at_U(trip["flux_retarded_cut_s"], order=48)
+    assert abs(force/trip["GW_z_momentum_flux_on_cut_N"] - 1) < 1e-9 and 0 < force*rod.c < power
+    assert rod.flux_at_U(-1.) == (0., 0.) and rod.flux_at_U(1.6e8) == (0., 0.)
 
 
 def main():
@@ -1044,26 +1138,33 @@ def main():
     parser.add_argument("--profile", choices=("vdb", "optimal"))
     parser.add_argument("--binary", action="store_true", help="dressed and undressed two-body constraints")
     parser.add_argument("--flight", action="store_true", help="signed-inertia reference trip")
+    parser.add_argument(
+        "--retarded-time",
+        type=float,
+        metavar="SECONDS",
+        help="evaluate the flight flux on this fixed laboratory U cut",
+    )
     parser.add_argument("--verify", action="store_true", help="run short consistency checks")
     args = parser.parse_args()
     if args.verify:
         verify()
         print("Variational, two-body constraint, and worldline checks passed.")
-    binary_only = args.binary or args.flight or args.verify
+    flight = args.flight or args.retarded_time is not None
+    binary_only = args.binary or flight or args.verify
     if args.binary:
         k = 6.67430e-11 / (2 * 299792458.0**2)
         print("Finite-compactness comparison (kH/S=0.02, e=0.25 m, L=5 m)")
-        for key, value in undressed_convergence(0.02/k, 5., 0.25).items():
+        for key, value in undressed_convergence(0.02 / k, 5.0, 0.25).items():
             print(f"  {key} = {value}")
     for mass in (args.mass,) if args.mass else (10**6, 10**9, 10**12):
         results = {}
         if args.binary:
             results["isolated masses +H and -H"] = binary_example(mass, neutral=False)
             results["neutral axisymmetric initial data"] = binary_example(mass)
-            for L in (100., 5.):
+            for L in (100.0, 5.0):
                 results[f"undressed fixed profiles, L={L:g} m"] = undressed_convergence(mass, L)
-        if args.flight:
-            results["reference trajectory"] = flight_example(mass)
+        if flight:
+            results["reference trajectory"] = flight_example(mass, retarded_time=args.retarded_time)
         if args.profile or not binary_only:
             backend = args.backend
             if backend == "auto":

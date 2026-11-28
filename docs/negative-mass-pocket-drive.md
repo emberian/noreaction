@@ -268,6 +268,47 @@ This retarded tensor calculation includes all powers of the bulk velocity at lea
 
 For the §4 trip with $L=100$ m and $M=10^9$ kg, the first slow ramp's leading quadrupole energy is $2.01854\times10^{-34}$ J. The retarded energy during spin-up to $0.84c$, including its light-crossing tail into coast, is $5.74491\times10^{-34}$ J. The compact-source octupole contribution to this boost is $9.19361\times10^{-37}$ J in the lab. To isolate it, transform the radiation on cones centered on the midpoint worldline to its instantaneous rest frame. There the angular amplitude is proportional to $(1-u'^2)[da/d\tau+3u'a^2/c]$ to leading order in source size. The pure octupole intensity is even in $u'$, so its lab energy integrates as $\int\cosh\eta\,[24G(ML)^2a^4/(35c^7)]\,d\tau$. Interference contributes to the momentum flux when both multipoles are present. The **whole trip**, using the finite-rod retarded expression, emits $1.14898\times10^{-33}$ J, or $1.27841\times10^{-59}Mc^2$. The calculation solves the light-cone delay across the finite rod and integrates angle, proper time and source position. Orders 32 and 48 in angle and time agree to $2\times10^{-10}$ relative. Energy scales as $M^2$ at fixed schedule and $L$. This estimate models the conserved axial stress just specified. The initial slice alone fixes neither a waveform nor a radiated energy for a magnetic pocket. Radiation reaction and any field or actuator energy changes would enter a self-consistent flight ledger at higher order.
 
+### Retarded linear momentum and recoil
+
+On a common inertial retarded-time cut $U$, each observer direction receives radiation from a different midpoint time. Weight the exact finite-rod TT intensity by $u/c$ to obtain the outward flux
+$$
+\frac{dP^z_{\rm GW}}{dU}=\frac{G}{2c^6}\int_{-1}^{1}u(1-u^2)^2\,\mathcal A_{,U}(U,u)^2\,du .
+$$
+The CLI inverts $U=t(\tau)-uz(\tau)/c$ separately at each angle, then solves the delay across the rod. It splits the angular integral at images of throttle boundaries. For $M=10^9$ kg, $L=100$ m, at $U=43{,}200$ s after turn-on at the origin the result is $+1.0582681\,10^{-50}$ N. For the **time integral** one can change variables independently at each angle, $dU=D\,d\tau$, and accumulate the momentum by the leg of the midpoint worldline. A cut of fixed $U$ and a cone through a fixed moving midpoint event generally sample different legs.
+
+In the instantaneous rest frame and compact-source limit, $D=1$, $J=-u$, and $\mathcal A_{,U}=ML(\dot a+3ua^2/c)$ to leading order in source size. The angularly odd cross term alone survives the axial weight. Since $\int_{-1}^1 u^2(1-u^2)^2du=16/105$,
+$$
+\frac{dP'^z_{\rm GW}}{d\tau}=\frac{16G(ML)^2}{35c^7}a^2\dot a,
+\qquad
+\Delta P'^z_{\rm leg}=\frac{16G(ML)^2}{105c^7}[a^3]_{\rm start}^{\rm end}.
+$$
+The force has **seven** inverse powers of $c$ when $a$ is SI proper acceleration and the dot is per second. Six come from the momentum flux prefactor and one from the octupole amplitude. For the first ramp the analytic impulse is $4.40710617\,10^{-46}$ kg m/s. Transforming the finite-rod lab four-flux on each midpoint cone, $dP'^z=\cosh\eta\,dP^z-\sinh\eta\,dE/c$, reproduces the compact formula on all seven legs to within $5\,10^{-13}$ of that first impulse (orders 48 in angle and time, 10 along the rod).
+
+| Midpoint emission phase | Outgoing lab $\Delta P^z_{\rm GW}$ (kg m/s) |
+|---|---:|
+| Spin-up through $0.84c$ | $+1.04349918\,10^{-42}$ |
+| Coast | $<10^{-77}$ in magnitude |
+| Braking to rest | $+1.04349918\,10^{-42}$ |
+| Whole cycle | **$+2.08699835\,10^{-42}$** |
+
+Coast receives only the finite light-crossing spill at its boundaries. The integrated lab momentum changes by $2.6\,10^{-10}$ relative between orders $(32,32,6)$ and $(48,48,10)$. The rest-frame interference changes sign with jerk and integrates to zero over the compact cycle. Boosting the emitted positive energy into the lab adds forward momentum while the rod is moving, during braking as well as spin-up. The source recoil impulse is **$-2.08699835\,10^{-42}$ kg m/s**. Converting recoil to a center-of-mass velocity would require an inertial mass and a dynamical source model.
+
+### Finite-cycle shutdown and payload delivery
+
+Orion's Arm says that on shutdown “the momentum is left with the mass that was inside them.” Its *Void Ships* article describes another endpoint in which an outer bubble persists and inner bubbles eject their cargo. In an isolated asymptotically flat model the outgoing radiation, surviving bubbles and target recoil all enter the asymptotic ledger. [Reactionless Drives](https://www.orionsarm.com/eg-article/493f29cc472f0) · [Void Ships](https://www.orionsarm.com/eg-article/493e974094949)
+
+Choose the initial zero-momentum frame and write $P^\mu=(E/c,\mathbf p)$. At asymptotic separation let the delivered payload have rest mass $H>0$ and velocity $\boldsymbol\beta c$. Conservation, including all flux to infinity, gives
+$$
+ P^\mu_{\rm rem}=(M_i c,\mathbf0)-(\gamma H c,\gamma H c\boldsymbol\beta).
+$$
+Future-causal remnants and radiation have a future-causal sum, $E_{\rm rem}\ge c|\mathbf p_{\rm rem}|$. Thus
+$$
+ \boxed{M_i\ \ge\ \gamma H(1+|\beta|)=H\sqrt{\frac{1+|\beta|}{1-|\beta|}}.}
+$$
+The bound is kinematically sharp. A backward null pulse with momentum $-\gamma H c\boldsymbol\beta$ saturates it, with zero remainder allowed at rest. At $0.84c$ the minimum is $\sqrt{11.5}\,H=3.391165H$. Even delivery at rest requires $M_i\ge H$.
+
+For an initially neutral isolated ship the required remainder is exactly $-p^\mu_{\rm payload}$, a past-timelike four-vector. A closed shutdown into a positive-mass payload and exclusively causal, positive-energy debris or radiation is impossible. At rest an external supply must provide at least $Hc^2$. For a moving payload the bound above applies to a supply with zero net incoming momentum; a directed external supply must also be included in the momentum equation. If the rest payload is deposited and there is a single stationary leftover object with no other ejecta, its asymptotic mass is exactly $-H$. Additional positive-energy radiation increases the magnitude of the energy deficit carried by the exotic sector. Parking a negative-mass pocket at the destination is one way of retaining that liability. Conservation allows it to leave, or to be compensated by a later external input. It cannot disappear in a later isolated cycle ending with only future-causal products. A finite-separation configuration with residual binding requires counting that binding before applying the separated-products argument.
+
 ### Tides and magnetic standoff
 
 The negative monopole pushes the hull outward, with radial field gradient $-2GH/L^3$ and transverse eigenvalues $+GH/L^3$. Across a short radial length $d_s$ the magnitude of the differential acceleration is $2GHd_s/L^3$. Two small on-axis coaxial loops of radii $s_1,s_2$ and central fields $B_1,B_2$ have moments $2\pi s_i^3B_i/\mu_0$. Their largest axial force at dipole order has magnitude $6\pi |B_1B_2|s_1^3s_2^3/(\mu_0 L^4)$. Reversing a moment reverses the force. Both approximations require the source sizes to be small relative to $L$.
@@ -289,4 +330,4 @@ python src/bondi_pocket_drive.py --backend preview
 python src/bondi_pocket_drive.py --verify --binary --flight
 ```
 
-The first command produces six real-ball enclosures per observable using python-flint 0.9.0. The second runs the noncertified SciPy/mpmath comparison, and the third checks the constraints, the tuned and untuned volumes, the impulse model, the finite trip and retarded-flux convergence. Use `--mass 1000000000 --profile optimal` to select one spherical example. With no explicit backend, the CLI uses Arb when installed and the real-valued fallback otherwise.
+The first command produces six real-ball enclosures per observable using python-flint 0.9.0. The second runs the noncertified SciPy/mpmath comparison, and the third solves both binary source prescriptions, checks the three-grid field and mass refinements, and verifies the worldline, linear-momentum flux on a common retarded-time cut, and integrated recoil. Use `--flight --retarded-time 43200` to sample a common inertial cut in seconds. Use `--mass 1000000000 --profile optimal` to select one spherical example. With no explicit backend, the CLI uses Arb when installed and the real-valued fallback otherwise.
