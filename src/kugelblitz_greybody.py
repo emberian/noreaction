@@ -186,16 +186,30 @@ def matched_threshold(spin, fraction, **settings):
     """Energy/kT at the first rising crossing of the lowest angular channel."""
     if not 0 < fraction < 1:
         raise ValueError("The target fraction must be strictly between zero and one.")
+    mu = float(settings.get("mu", 0.0))
+    metric_charge = float(settings.get("metric_charge", 0.0))
+    if mu < 0 or abs(metric_charge) >= 1:
+        raise ValueError("Require mu >= 0 and a subextremal exterior.")
     mode = 1 if spin == 0.5 else int(spin)
     def residual(w):
         return scatter(spin, mode, w, **settings).absorption - fraction
-    hi = 0.5
+    step = 0.5
+    hi = mu + step
     while residual(hi) < 0:
-        hi *= 2
-    lo = min(.05, hi/2)
+        step *= 2
+        hi = mu + step
+    lo = mu + min(.05, .5*(hi - mu))
     while residual(lo) > 0:
-        lo *= .5
-    return 8*pi*brentq(residual, lo, hi, xtol=min(5e-15, lo*1e-13))
+        lo = mu + .5*(lo - mu)
+        if lo <= mu + max(1e-15, mu*1e-15):
+            raise ValueError("Target fraction is already exceeded at the continuum threshold.")
+    root = brentq(residual, lo, hi, xtol=min(5e-15, (lo - mu)*1e-13))
+    if metric_charge == 0.0:
+        return 8*pi*root
+    gap = 2*sqrt(1 - metric_charge**2)
+    horizon = 1 + gap/2
+    temp = gap/(4*pi*horizon**2)
+    return root/temp
 
 
 def angular_sum(spin, w, mu=0., coupling=0., metric_charge=0., *,
@@ -258,14 +272,16 @@ def emission_moments(spin, mu=0., coupling=0., metric_charge=0., *,
     if spin == .5:
         occupancy = transmission*expit(-x)
     else:
-        regular = abs(x) > 1e-8
+        regular = (abs(x) > 1e-8) | (chem <= mu)
         occupancy = np.empty_like(x)
         # This form also handles a negative Bose exponent in the
         # superradiant band without exponentially large intermediates.
-        occupancy[regular] = (transmission[regular]*np.exp(-np.maximum(x[regular], 0)) /
-                              (-np.expm1(-abs(x[regular]))*np.sign(x[regular])))
+        x_reg = x[regular]
+        sgn = np.where(x_reg < 0, -1.0, 1.0)
+        occupancy[regular] = (transmission[regular]*np.exp(-np.maximum(x_reg, 0)) /
+                              (-np.expm1(-np.maximum(abs(x_reg), 1e-300))*sgn))
         if np.any(~regular):
-            dw = min(temp*1e-6, (chem-mu)/2)
+            dw = min(temp*1e-6, .5*(chem-mu))
             pair = _summed_spectrum(spin, np.array([chem-dw, chem+dw]), mu,
                                     coupling, metric_charge, modes, rtol)
             occupancy[~regular] = temp*(pair[1]-pair[0])/(2*dw)

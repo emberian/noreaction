@@ -27,6 +27,8 @@ def infimum(throat, exterior, h):
 
 def positive_infimum(interior, throat):
     """Sharp positive proper mass divided by C, jointly sharp with infimum()."""
+    if not 0 < throat < interior:
+        raise ValueError("require 0 < throat < interior")
     return 2 * interior * (1 + (1 - throat / interior) ** 0.5)
 
 
@@ -707,6 +709,7 @@ def undressed_binary(H, L, nr, nang, offset=0.0, exterior=1e-12):
     On support i the unknown is (psi-P_i)/(kH/L). Apply the exact vacuum Green
     function to the change in source, keeping the isolated monopoles analytic.
     """
+    import mpmath as mp
     import numpy as np
     from numpy.polynomial.legendre import leggauss, legvander
     from scipy.sparse.linalg import LinearOperator, gmres
@@ -714,19 +717,46 @@ def undressed_binary(H, L, nr, nang, offset=0.0, exterior=1e-12):
     k, e, S = 6.67430e-11 / (2 * 299792458.0**2), exterior, 1.0
     if H <= 0 or offset >= H or not 0 < e < 50 or nr < 1 or nang < 2:
         raise ValueError("require signed bodies, 0 < e < I, radial cells and at least two latitudes")
-    m_core = offset - H
-    p = make_pocket("optimal", -4 * k * m_core / e, 0.5, 50 / e, 1 / 1024, float, sqrt, np.log)
-    if L <= S + e * p.layers[-1].geometry(1)[0]:
+    with mp.workdps(65):
+        k_mp = mp.mpf("6.67430e-11") / (2 * mp.mpf("299792458") ** 2)
+        e_mp = mp.mpf(repr(exterior))
+        H_mp = mp.mpf(repr(H))
+        off_mp = mp.mpf(repr(offset))
+        m_core_mp = off_mp - H_mp
+        m_core = float(m_core_mp)
+        p = make_pocket(
+            "optimal",
+            -4 * k_mp * m_core_mp / e_mp,
+            mp.mpf(1) / 2,
+            mp.mpf(50) / e_mp,
+            mp.mpf(1) / 1024,
+            mp.mpf,
+            mp.sqrt,
+            mp.log,
+        )
+        outer_end = float(e_mp * p.layers[-1].geometry(mp.mpf(1))[0])
+        u_nodes = [(mp.mpf(j) + mp.mpf("0.5")) / nr for j in range(nr)]
+        panels = []
+        for layer in p.layers:
+            rs, Ps, drhos = [], [], []
+            for u_mp in u_nodes:
+                x_mp, B_mp, _, _, dens_mp, *_ = layer.geometry(u_mp)
+                rs.append(float(e_mp * x_mp))
+                Ps.append(float(mp.sqrt(B_mp)))
+                drhos.append(float(e_mp * layer.width * dens_mp / (4 * nr)))
+            panels.append((np.array(rs, dtype=float), np.array(Ps, dtype=float), np.array(drhos, dtype=float)))
+        probe_u = [mp.mpf(j) / 16 for j in range(17)]
+        core_probe_obs = np.array(
+            [float(e_mp * layer.geometry(u_mp)[0]) for layer in p.layers for u_mp in probe_u],
+            dtype=float,
+        )
+    if L <= S + outer_end:
         raise ValueError("the two isotropic matter supports must be disjoint")
     scale = k * H / L
     s = (np.arange(nr) + 0.5) / nr
     # Each panel stores r, isolated P, and r^2 dr (-Laplacian P)/P.
     P_hull = 1 + k * H * (15 - 10 * s**2 + 3 * s**4) / (8 * S)
     hull = (S * s, P_hull, 7.5 * k * H * (1 - s * s) * s * s / (nr * P_hull))
-    panels = []
-    for layer in p.layers:
-        x, B, _, _, density, *_ = layer.geometry(s)
-        panels.append((e * x, np.sqrt(B), e * layer.width * density / (4 * nr)))
     core = tuple(np.concatenate(parts) for parts in zip(*panels))
     bodies = (hull, core)
     mu, weights = leggauss(nang)
@@ -822,9 +852,7 @@ def undressed_binary(H, L, nr, nang, offset=0.0, exterior=1e-12):
     angles = 2 * sample - 1
     probes = []
     for i, (r, _, drho) in enumerate(bodies):
-        obs = (
-            S * sample if i == 0 else np.concatenate([e * layer.geometry(sample)[0] for layer in p.layers])
-        )
+        obs = S * sample if i == 0 else core_probe_obs
         d, transfer = translated(obs, angles, (1 - 2 * i) * L, bodies[1 - i][0][-1])
         local = np.einsum("rsl,s,sl->rl", radial_kernel(obs, r), drho, projected[i])
         probes.append(

@@ -13,7 +13,7 @@ m=CR(1-v^2),\qquad m'=4\pi R^2 v\mu,\qquad
 4\pi R^2\mu=C(1-v^2-2Rv'),\quad v=R'.
 $$
 
-**Theorem.** For arbitrary neck length, without monotonicity or a bound on curvature, the infimum of $M_-=\int4\pi R^2[-\mu]_+\,d\ell$ is
+**Theorem.** Over all $C^2$ radial profiles $R(\ell)$ on $[\ell_I,\ell_e]$ matching a regular flat interior ball of areal radius $I$ ($R(\ell_I)=I$, $R'(\ell_I)=+1$, $m(\ell_I)=0$) to an increasing negative-mass Schwarzschild exterior at $\ell_e>\ell_I$ ($R(\ell_e)=e$, $R'(\ell_e)=\sqrt{1+h/e}$, $m(\ell_e)=-H$) with global neck minimum $\min_{\ell\in[\ell_I,\ell_e]}R(\ell)=t$ ($0<t<e<I$), arbitrary neck length, and no monotonicity or curvature bound, the infimum of $M_-=\int_{\ell_I}^{\ell_e}4\pi R^2[-\mu]_+\,d\ell$ is
 
 $$
 \boxed{\displaystyle F(t,e,H)=
@@ -199,7 +199,7 @@ $$
 0=M_{\rm ADM}(\delta)=\delta+\frac{d}{k}\sum_i\int r^2\langle s_i\rangle_\Omega\,dr,
 \qquad m_-^{\rm iso}(L)=-H+\delta.
 $$
-For each trial $\delta$ the code rebuilds the isolated core, solves the nonlinear elliptic equation, and brackets the zero of this monopole. Reporting $\delta$ separately avoids subtracting two printed masses near $10^9$ kg. The following are numerical roots of the full equation on each grid. Continuum accuracy is set by refinement.
+For each trial $\delta$ the code builds the isolated pocket join coefficients in 65-digit arithmetic, solves the subtracted nonlinear elliptic response equation around the exact analytic isolated baseline $m_-^{\rm iso}=-H+\delta$, and brackets the zero of $M_{\rm ADM}(\delta)$. Reporting $\delta$ separately avoids subtracting two printed masses near $10^9$ kg; the machine-zero Newton residual measures convergence of the discretized subtracted operator on each grid, while continuum accuracy is set by radial-angular refinement.
 
 | $L$ (m), $H=10^9$ kg | Grid $n\times a$ | Untuned $M_{\rm ADM}$ (kg) | Neutral $\delta$ (kg) | $f_-$ at outer shell middle, equatorial latitude |
 |---:|---:|---:|---:|---:|
