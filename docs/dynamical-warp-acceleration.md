@@ -144,6 +144,59 @@ $$
 
 Both terms are nonnegative, so $\phi=0$. The remaining equation $D_i(\alpha D^i\chi)=0$ then gives $\chi=0$ by the same integration. Even exact mass screening supplies no static localized pair of symmetry-inheriting scalar fields. Time-dependent bound states and different actions require their own analysis.
 
+## Results, convergence, and momentum-ledger verdict
+
+![Coupled Einstein–scalar evolution, Weyl waveforms, slicing check, and momentum balance](dynamical-warp-summary.png)
+
+All eleven evolutions—the three $L=32$ resolutions ($128\times256$, $160\times320$, $200\times400$) across `Positive`, `Screened` ($M_{\mathrm{ADM}}=0$), and `Pulse` ($P_z^{\mathrm{ADM}}=0$) to $t=14.5$, the matched $1+\log$ gauge control (`Positive`, $160\times320$), and the wider $L=48$ domain (`Positive`, $240\times480$, $R\in\{6,8,10,12,14,16\}$ to $t=20.5$)—remain regular throughout, with positive lapse and conformal factor everywhere. [Time-series archive](data/dynamical-warp/series.csv.gz) · [Three-grid convergence](data/dynamical-warp/convergence.csv) · [Extrapolated Bondi table](data/dynamical-warp/bondi.csv)
+
+### Three-grid self-convergence
+
+With step ratio $160/128 = 200/160 = 1.25$, the RMS differences $\varepsilon_{12}=\mathrm{rms}(q_{128}-q_{160})$ and $\varepsilon_{23}=\mathrm{rms}(q_{160}-q_{200})$ over $t\in[0,14.5]$ give empirical self-convergence orders $\ln(\varepsilon_{12}/\varepsilon_{23})/\ln(1.25)$ consistent with the fourth-order spatial and RK4 discretization across all three setups and extraction radii ($R=6,8,10$). Representative $R=8$ self-convergence orders are:
+
+| Setup | $\mathcal{H}_{\mathrm{rms}}$ | $\mathcal{M}_{\mathrm{rms}}$ | $\Psi_4^{20}$ | $\Psi_4^{30}$ | $z_+$ | $P_{\mathrm{LL}}$ | `balance_E` | `balance_P` | $\dot{E}_{\mathrm{GW}}$ | $\dot{P}_{\mathrm{GW}}^z$ | $\dot{P}_{\mathrm{mat}}^z$ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Positive | 3.54 | 3.46 | 3.72 | 3.62 | 3.96 | 3.55 | 3.69 | 3.55 | 3.72 | 3.72 | 3.79 |
+| Screened | 3.33 | 3.24 | 3.74 | 3.59 | 4.03 | 3.53 | 3.70 | 3.53 | 3.72 | 3.69 | 3.68 |
+| Pulse | 3.44 | 3.37 | 3.51 | 3.60 | 4.26 | 3.53 | 3.43 | 3.57 | 3.54 | 3.61 | 3.89 |
+
+At $R=8$ on the $200\times400$ grid, peak proper-volume constraint norms stay at or below $\max_t\mathcal{H}_{\mathrm{rms}} = 3.34\times10^{-5}$ (`Positive`), $6.60\times10^{-5}$ (`Screened`), and $5.60\times10^{-5}$ (`Pulse`), decaying to $\le 2.51\times10^{-6}$ by $t=14.5$ as the wave packets leave the sphere.
+
+### Centroid displacement versus wave-packet dispersion
+
+None of the three initial configurations produces a localized, coherently translating payload. Instead, internal coupling shifts the sector energy centroids while both massless scalar wave packets disperse at the light speed:
+
+| Setup ($200\times400$) | Peak $+\Delta z_+$ ($t$) | $\Delta z_+(14.5)$ | $\Delta z_-(14.5)$ | $\sigma_+(0)\to\sigma_+(14.5)$ | `core_plus` ($t=0\to4\to14.5$) | `core_minus` ($t=0\to4\to14.5$) | $E_{\mathrm{int}}(0)\to E_{\mathrm{int}}(14.5)$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Positive | $+3.81\times10^{-3}$ ($0.625$) | $-0.21141$ | $-0.59084$ | $1.757\to14.494$ | $0.9837\to0.1015\to3.7\times10^{-11}$ | $0.9588\to0.2142\to1.1\times10^{-9}$ | $3.99\times10^{-4}\to2.53\times10^{-7}$ |
+| Screened | $+1.19\times10^{-2}$ ($0.625$) | $-0.56690$ | $-0.58957$ | $1.757\to14.527$ | $0.9837\to0.1038\to1.1\times10^{-9}$ | $0.9588\to0.1999\to1.0\times10^{-9}$ | $1.08\times10^{-3}\to6.84\times10^{-7}$ |
+| Pulse | $0$ ($0.0$) | $-1.35215$ | $-2.51401$ | $1.644\to14.483$ | $0.9905\to0.1573\to4.1\times10^{-10}$ | $0.9934\to0.1114\to1.1\times10^{-10}$ | $1.57\times10^{-4}\to8.37\times10^{-8}$ |
+
+In the two time-symmetric releases, the positive initial second derivative $\ddot{z}_+(0)>0$ (driven by energy-redistribution terms in the overlap region) produces only a brief forward excursion peaking at $t=0.625$ ($\Delta z_+ = +3.81\times10^{-3}$ in `Positive`, $+1.19\times10^{-2}$ in `Screened`). Thereafter, the negative axial force $-\int\sqrt\gamma\,V_\phi\partial_z\phi\,d^3x < 0$ dominates transport and reverses $\Delta z_+$ toward $-z$, reaching $\Delta z_+ = -0.30841$ and $\Delta z_- = -0.85217$ by $t=20.5$ on the $L=48$ wide grid (`Positive`, $240\times480$, where $\sigma_+(20.5)=20.460$ and `core_plus` $=8.67\times10^{-13}$). Both centroids can shift toward $-z$ simultaneously without violating $P_z^{\mathrm{ADM}}=0$ because the phantom field carries negative energy density: a net backward shift of negative energy represents positive axial momentum, compensating the negative axial momentum of the backward-moving positive sector. Even in `Screened`, where $\theta=-K$ at $t=2$ briefly displays Alcubierre-like contraction ahead ($-0.00664$) and expansion behind ($+0.0222$), over $89\%$ of the positive sector's energy has exited $r<3$ by $t=4$ and all but $\sim10^{-9}$ has radiated out of the central core by $t=14.5$.
+
+### Shock-avoiding versus $1+\log$ slicing in the wave zone
+
+On the matched $160\times320$ `Positive` evolution, shock-avoiding slicing ($\partial_0\alpha=-(\alpha^2+1)K$) and Bona–Massó $1+\log$ slicing ($\partial_0\alpha=-2\alpha K$) remain in the weak-lapse-perturbation regime throughout dispersion, with $\max|\alpha-1| = 5.71\times10^{-3}$ at $R=6$, $4.31\times10^{-3}$ at $R=8$, and $3.47\times10^{-3}$ at $R=10$. Because $(\alpha-1)^2\lesssim 3.3\times10^{-5}$, no gauge shock forms and the extracted waveforms and fluxes are nearly indistinguishable:
+
+- At $R=8$, $\max_t|\Delta\Psi_4^{20}|/\max_t|\Psi_4^{20}| = 9.34\times10^{-5}$ ($\max_t|\Delta\Psi_4^{20}|=8.81\times10^{-8}$) and $\max_t|\Delta\Psi_4^{30}|/\max_t|\Psi_4^{30}| = 4.47\times10^{-4}$ ($\max_t|\Delta\Psi_4^{30}|=8.22\times10^{-8}$).
+- Constraint peaks match to four digits ($\max_t\mathcal{H}_{\mathrm{rms}} = 7.7901\times10^{-5}$ vs. $7.7903\times10^{-5}$; $\max_t\mathcal{M}_{\mathrm{rms}} = 4.3336\times10^{-5}$ vs. $4.3337\times10^{-5}$), final centroids agree to $4\times10^{-9}$ ($z_+(14.5)=-0.21209626$ vs. $-0.21209627$), and cumulative $R=8$ radiative momentum fluxes match to six figures (`gw_Pout` $=3.39351\times10^{-7}$ in both slicings; `mat_Pout` $=1.74930\times10^{-6}$ vs. $1.74923\times10^{-6}$).
+
+### Finite-sphere ledger, Bondi radiation, and momentum verdict
+
+Across every worldtube, the enclosed Landau–Lifshitz four-momentum and the independently interpolated first-derivative matter plus gravitational surface fluxes close to fourth-order truncation error. At $R=8$ on the $200\times400$ grid ($t=14.5$), the time-series RMS balance defects are $\mathrm{rms}(\mathrm{balance\_E}) = (4.11, 4.50, 5.48)\times10^{-5}$ and $\mathrm{rms}(\mathrm{balance\_P}) = (1.24, 3.62, 0.217)\times10^{-5}$ for `Positive`, `Screened`, and `Pulse` respectively. As the asymmetric scalar shells cross $R=8$ near $t\approx 8.4$, the earlier arrival of the $+z$-offset phantom lobe exports negative axial momentum first, producing a transient enclosed momentum peak $P_{\mathrm{LL}}(8.375)=+1.10\times10^{-3}$ (`Positive`) and $+3.05\times10^{-3}$ (`Screened`), while `Pulse` peaks at $P_{\mathrm{LL}}(8.50)=-1.43\times10^{-4}$. Once the trailing wave front exits $R=8$ by $t=14.5$, the interior returns to vacuum ($|P_{\mathrm{LL}}(14.5)|\le 4.39\times10^{-8}$) and the cumulative finite-sphere and Bondi-extrapolated ($u\in[-5,4]$, linear $1/R$ fit) radiation ledgers read:
+
+| Setup | $R=8$ $P_{\mathrm{mat}}^{\mathrm{out}}$ | $R=8$ $P_{\mathrm{LL,grav}}^{\mathrm{out}}$ | $R=8$ $E_{\mathrm{mat}}^{\mathrm{out}}$ | $R=8$ $E_{\mathrm{GW}}^{\mathrm{out}}$ | $\mathscr{I}^+$ $E_{\mathrm{mat}}^{\mathrm{out}}$ | $\mathscr{I}^+$ $E_{\mathrm{GW}}^{\mathrm{out}}$ | $\mathscr{I}^+$ $P_{\mathrm{GW}}^{\mathrm{out}}$ ($\ell=2,3$ piece) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Positive | $+1.856\times10^{-6}$ | $-1.885\times10^{-6}$ | $+9.295\times10^{-3}$ | $+9.980\times10^{-6}$ | $+9.269\times10^{-3}$ | $+3.430\times10^{-6}$ | $-6.887\times10^{-8}$ ($-7.655\times10^{-8}$) |
+| Screened | $+7.187\times10^{-6}$ | $-7.457\times10^{-6}$ | $-1.125\times10^{-5}$ | $+2.370\times10^{-5}$ | $-2.722\times10^{-5}$ | $+8.814\times10^{-6}$ | $-4.506\times10^{-7}$ ($-5.794\times10^{-7}$) |
+| Pulse | $-3.794\times10^{-7}$ | $+2.243\times10^{-7}$ | $+5.003\times10^{-3}$ | $+1.315\times10^{-5}$ | $+4.984\times10^{-3}$ | $+4.706\times10^{-6}$ | $+7.877\times10^{-10}$ ($+9.509\times10^{-10}$) |
+
+Three physical conclusions follow from the ledger:
+
+1. **No reactionless propulsion from rest or zero-ADM-momentum data:** Total ADM momentum remains zero throughout all three evolutions. Every internal momentum transfer between $\phi$ and $\chi$ is balanced by opposite momentum carried in the dispersing signed scalar waves and gravitational radiation; once the radiation train clears $R=8$, enclosed momentum vanishes to $O(10^{-8})$ and cumulative $P_{\mathrm{mat}}^{\mathrm{out}} + P_{\mathrm{LL,grav}}^{\mathrm{out}}$ cancels to truncation error.
+2. **Positive gravitational-wave energy forces negative net scalar energy flux when $M_{\mathrm{ADM}}=0$:** In `Screened`, outgoing Weyl waves carry strictly positive Bondi energy ($E_{\mathrm{GW}}^{\mathrm{out}} = +8.81\times10^{-6}$ on $u\in[-5,4]$; $+2.37\times10^{-5}$ at $R=8$), so energy conservation on a zero-ADM-mass spacetime forces the escaping phantom flux to outweigh the positive scalar flux ($E_{\mathrm{mat}}^{\mathrm{out}} < 0$ at every worldtube and in every $1/R$ extrapolation). In `Positive` and `Pulse`, dispersing scalar waves carry away $>99.6\%$ of $M_{\mathrm{ADM}}$, while gravitational waves radiate $3.43\times10^{-6}$ ($0.037\%\,M_{\mathrm{ADM}}$) and $4.71\times10^{-6}$ ($0.094\%\,M_{\mathrm{ADM}}$) respectively.
+3. **Scalar radiation dominates gravitational-wave recoil by $10^1$–$10^3\times$:** Adjacent-multipole Weyl beaming (dominated by $\ell=2,3$ interference) carries $|P_{\mathrm{GW}}^{\mathrm{out}}| = 6.89\times10^{-8}$ (`Positive`, `10/12/14/16` fit), $4.51\times10^{-7}$ (`Screened`, `6/8/10` fit), and $7.88\times10^{-10}$ (`Pulse`, where odd-$\ell$ curvature is suppressed to $\mathrm{rms}(\Psi_4^{30})/\mathrm{rms}(\Psi_4^{20}) = 5.47\times10^{-3}$ at $R=8$). Replacing prescribed Alcubierre/Van Den Broeck trajectories with genuine Einstein–scalar Cauchy evolution from rest turns the bubble into a dispersing signed-radiation rocket that obeys standard Bondi and Landau–Lifshitz conservation at every radius.
+
 ## Reproduction
 
 The local algebra check uses the Python standard library and writes no grid files.

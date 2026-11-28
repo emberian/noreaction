@@ -196,60 +196,165 @@ def figure(path, dest):
     import matplotlib.pyplot as plt
 
     data = read_series(path)
-    colors = ["#007388", "#a74612", "#564180"]
-    fig, axes = plt.subplots(3, 2, figsize=(10, 9.5), layout="constrained")
-    for case, color in zip(CASES, colors):
+    colors = dict(positive="#007388", screened="#a74612", pulse="#564180")
+    labels_case = dict(
+        positive="Positive",
+        screened=r"Screened ($M_{\mathrm{ADM}}=0$)",
+        pulse=r"Pulse ($P_z^{\mathrm{ADM}}=0$)",
+    )
+    fig, axes = plt.subplots(3, 2, figsize=(12.2, 10.6), layout="constrained")
+
+    ax = axes[0, 0]
+    for case in CASES:
         g = data[case, 200, "shock", 8.0]
         t = g["t"]
-        axes[0, 0].plot(t, g["z_plus"] - g["z_plus"][0], label=case, color=color)
-        axes[0, 1].semilogy(t, g["core_plus"], color=color)
-        axes[1, 0].plot(t - 8, 8 * g["psi20"], color=color)
-        axes[1, 1].plot(t - 8, 8 * g["psi30"], color=color)
-        axes[2, 0].plot(t - 8, g["mat_Pdot"], color=color)
-        axes[2, 1].plot(t - 8, g["gw_Pdot"], color=color)
-    labels = [
-        r"Positive field centroid $z_+(t)-z_+(0)$",
-        r"Positive field energy fraction inside $r<3$",
-        r"$R\,\Psi_4^{20}$",
-        r"$R\,\Psi_4^{30}$",
-        r"Scalar momentum flux $dP^z/dt$",
-        r"GW momentum flux $dP^z/dt$",
-    ]
-    for i, (a, label) in enumerate(zip(axes.flat, labels)):
-        a.set_title(label, fontsize=11, loc="left")
-        a.set_xlabel("Coordinate time" if i < 2 else "Retarded time t − R  (R = 8)")
-        a.grid(alpha=0.2)
-        if i > 1:
-            a.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
-    axes[0, 0].legend(frameon=False)
-    fig.savefig(dest / "release-and-radiation.png", dpi=150)
-    plt.close(fig)
+        ax.plot(t, g["z_plus"] - g["z_plus"][0], color=colors[case], lw=1.6, label=labels_case[case])
+        ax.plot(t, g["z_minus"] - g["z_minus"][0], "--", color=colors[case], lw=1.2, alpha=0.85)
+    gw = data["positive", 240, "shock", 8.0]
+    ax.plot(
+        gw["t"],
+        gw["z_plus"] - gw["z_plus"][0],
+        ":",
+        color=colors["positive"],
+        lw=1.3,
+        label="Positive wide ($L=48$)",
+    )
+    ax.set_title(r"Sector centroids $\Delta z_+$ (solid) and $\Delta z_-$ (dashed)", fontsize=10.5, loc="left")
+    ax.set_xlabel("Coordinate time $t$")
+    ax.set_ylabel(r"Centroid shift $\Delta z$")
+    ax.legend(frameon=False, fontsize=8, loc="lower left")
 
-    fig, axes = plt.subplots(2, 2, figsize=(10, 6.5), layout="constrained")
-    asym = infinity(data, "positive", 240, (10, 12, 14, 16), 1)
-    for radius, color in zip((8, 12, 16), colors):
-        g = data["positive", 240, "shock", float(radius)]
-        u = g["t"] - radius - 2 * MASS["positive"] * np.log(radius / 10)
-        for axis, mode in zip(axes[0], ("psi20", "psi30")):
-            axis.plot(u, radius*g[mode], label=f"R = {radius}", color=color, lw=1.2)
-    for axis, mode in zip(axes[0], ("20", "30")):
-        axis.plot(asym["u"], asym["rpsi"+mode], "--", label="Extrapolated", color="black", lw=1)
-        axis.set_title(r"$R\,\Psi_4^{"+mode+r"}$", loc="left")
-        axis.set_xlim(-5, 4)
-        axis.set_xlabel("Retarded time")
-    axes[0, 0].legend(frameon=False, ncol=2, fontsize=8)
-    for n, color in zip((128, 160, 200), colors):
-        g = data["positive", n, "shock", 8.]
-        for axis, charge in zip(axes[1], ("E", "P")):
-            axis.plot(g["t"], g["balance_"+charge], label=f"{n} × {2*n}", color=color)
-    for axis, label in zip(axes[1], ("Energy", "Axial momentum")):
-        axis.set_title(label+" balance defect at R = 8", loc="left")
-        axis.set_xlabel("Coordinate time")
-    axes[1, 0].legend(frameon=False, fontsize=8)
-    for axis in axes.flat:
-        axis.grid(alpha=.2)
-        axis.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
-    fig.savefig(dest / "extraction-and-balance.png", dpi=150)
+    ax = axes[0, 1]
+    for case in CASES:
+        g = data[case, 200, "shock", 8.0]
+        t = g["t"]
+        ax.semilogy(
+            t,
+            np.maximum(g["core_plus"], 1e-13),
+            color=colors[case],
+            lw=1.6,
+            label=f"{case.capitalize()} $\\phi$",
+        )
+        ax.semilogy(t, np.maximum(g["core_minus"], 1e-13), "--", color=colors[case], lw=1.2, alpha=0.85)
+    ax.set_ylim(1e-11, 2.0)
+    ax.set_title(
+        r"Core energy fraction inside $r<3$: $\phi$ (solid), $\chi$ (dashed)", fontsize=10.5, loc="left"
+    )
+    ax.set_xlabel("Coordinate time $t$")
+    ax.set_ylabel("Retained fraction")
+    ax.legend(frameon=False, fontsize=8, loc="lower left")
+
+    ax = axes[1, 0]
+    res_styles = [(128, ":", 1.1, 0.75), (160, "--", 1.2, 0.85), (200, "-", 1.5, 1.0)]
+    for nr, ls, lw, al in res_styles:
+        gp = data["positive", nr, "shock", 8.0]
+        gs = data["screened", nr, "shock", 8.0]
+        up = gp["t"] - 8.0 - 2 * MASS["positive"] * np.log(8.0 / 10.0)
+        us = gs["t"] - 8.0
+        lbl_p = f"Pos $N_r={nr}$" if nr in (128, 200) else None
+        lbl_s = f"Scr $N_r={nr}$" if nr in (128, 200) else None
+        ax.plot(up, 8.0 * gp["psi20"], ls, color=colors["positive"], lw=lw, alpha=al, label=lbl_p)
+        ax.plot(us, 8.0 * gs["psi20"], ls, color=colors["screened"], lw=lw, alpha=al, label=lbl_s)
+        ax.plot(
+            us,
+            8.0 * 3.0 * gs["psi30"],
+            ls,
+            color="#2b5c2f",
+            lw=lw,
+            alpha=al,
+            label=r"$3R\Psi_4^{30}$ Scr ($N_r=200$)" if nr == 200 else None,
+        )
+    asym_p = infinity(data, "positive", 240, (10, 12, 14, 16), 1)
+    asym_s = infinity(data, "screened", 200, (6, 8, 10), 1)
+    ax.plot(asym_p["u"], asym_p["rpsi20"], color="black", lw=1.0, ls="-.", label=r"$\mathscr{I}^+$ extrap")
+    ax.plot(asym_s["u"], asym_s["rpsi20"], color="black", lw=1.0, ls="-.")
+    ax.plot(asym_s["u"], 3.0 * asym_s["rpsi30"], color="black", lw=0.9, ls=":")
+    ax.set_xlim(-5.5, 5.5)
+    ax.set_title(
+        r"$R\Psi_4^{20}$ and $3R\Psi_4^{30}$ across $128,160,200$ grids ($R=8$)", fontsize=10.5, loc="left"
+    )
+    ax.set_xlabel(r"Retarded time $u$")
+    ax.set_ylabel(r"Scaled curvature $R\Psi_4^{\ell 0}$")
+    ax.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
+    ax.legend(frameon=False, ncol=2, fontsize=7.5, loc="upper right")
+
+    ax = axes[1, 1]
+    gs = data["positive", 160, "shock", 8.0]
+    gl = data["positive", 160, "log", 8.0]
+    t = gs["t"]
+    ax.semilogy(t, np.maximum(gs["H_rms"], 1e-11), color="#007388", lw=1.6, label=r"$\mathcal{H}_{\mathrm{rms}}$ shock")
+    ax.semilogy(t, np.maximum(gl["H_rms"], 1e-11), "--", color="#a74612", lw=1.3, label=r"$\mathcal{H}_{\mathrm{rms}}$ $1+\log$")
+    ax.semilogy(t, np.maximum(gs["M_rms"], 1e-11), color="#564180", lw=1.5, label=r"$\mathcal{M}_{\mathrm{rms}}$ shock")
+    ax.semilogy(t, np.maximum(gl["M_rms"], 1e-11), "--", color="#2b5c2f", lw=1.2, label=r"$\mathcal{M}_{\mathrm{rms}}$ $1+\log$")
+    dpsi20 = np.maximum(8.0 * np.abs(gs["psi20"] - gl["psi20"]), 1e-12)
+    dpsi30 = np.maximum(8.0 * np.abs(gs["psi30"] - gl["psi30"]), 1e-12)
+    ax.semilogy(t, dpsi20, color="#222222", lw=1.2, label=r"$R|\Delta\Psi_4^{20}|$")
+    ax.semilogy(t, dpsi30, ":", color="#666666", lw=1.2, label=r"$R|\Delta\Psi_4^{30}|$")
+    ax.set_ylim(1e-11, 3e-4)
+    ax.set_title(
+        r"Shock-avoiding vs. $1+\log$ slicing (Positive, $160\times 320$, $R=8$)", fontsize=10.5, loc="left"
+    )
+    ax.set_xlabel("Coordinate time $t$")
+    ax.set_ylabel("RMS residual / Weyl diff.")
+    ax.legend(frameon=False, ncol=2, fontsize=7.5, loc="lower left")
+
+    ax = axes[2, 0]
+    for case, ls_main in (("screened", "-"), ("positive", "--")):
+        g = data[case, 200, "shock", 8.0]
+        t = g["t"]
+        tag = "Scr" if case == "screened" else "Pos"
+        ax.plot(t, g["P_LL"], ls_main, color=colors[case], lw=1.6, label=f"{tag} $P_{{\\mathrm{{LL}}}}(t)$")
+        ax.plot(
+            t,
+            -g["mat_Pout"],
+            ":",
+            color="#2b5c2f" if case == "screened" else "#1f4e78",
+            lw=1.4,
+            label=f"{tag} $-P_{{\\mathrm{{mat}}}}^{{\\mathrm{{out}}}}(t)$",
+        )
+    gs200 = data["screened", 200, "shock", 8.0]
+    ax.plot(
+        gs200["t"],
+        200.0 * gs200["ll_grav_Pout"],
+        "-.",
+        color="#564180",
+        lw=1.2,
+        label=r"Scr $200\,P_{\mathrm{LL,grav}}^{\mathrm{out}}$",
+    )
+    ax.plot(
+        gs200["t"],
+        200.0 * gs200["gw_Pout"],
+        "-",
+        color="#222222",
+        lw=1.1,
+        label=r"Scr $200\,P_{\mathrm{GW}}^{\mathrm{out}}$",
+    )
+    ax.set_title(r"Finite-sphere $z$-momentum ledger ($R=8$, $200\times 400$)", fontsize=10.5, loc="left")
+    ax.set_xlabel("Coordinate time $t$")
+    ax.set_ylabel("Axial momentum")
+    ax.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
+    ax.legend(frameon=False, ncol=2, fontsize=7.5, loc="upper left")
+
+    ax = axes[2, 1]
+    grid_colors = {128: "#a74612", 160: "#564180", 200: "#007388"}
+    for nr in (128, 160, 200):
+        gs = data["screened", nr, "shock", 8.0]
+        gp = data["positive", nr, "shock", 8.0]
+        ax.plot(gs["t"], gs["balance_P"], color=grid_colors[nr], lw=1.5, label=f"Scr {nr}×{2*nr}")
+        ax.plot(gp["t"], gp["balance_P"], "--", color=grid_colors[nr], lw=1.1, alpha=0.85, label=f"Pos {nr}×{2*nr}")
+    ax.set_title(
+        r"Momentum balance defect $\Delta P_{\mathrm{LL}}+P_{\mathrm{mat}}^{\mathrm{out}}+P_{\mathrm{LL,grav}}^{\mathrm{out}}$ ($R=8$)",
+        fontsize=10.5,
+        loc="left",
+    )
+    ax.set_xlabel("Coordinate time $t$")
+    ax.set_ylabel("Balance residual")
+    ax.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
+    ax.legend(frameon=False, ncol=2, fontsize=7.5, loc="upper left")
+
+    for a in axes.flat:
+        a.grid(alpha=0.22)
+    fig.savefig(dest / "dynamical-warp-summary.png", dpi=160)
     plt.close(fig)
 
 
