@@ -33,17 +33,10 @@ We explicitly withdraw any claim that §6.2 solved dynamical warp acceleration f
 
 ---
 
-## 2. Kugelblitz Recoil vs. Architecture Space: Reconciling the Two Regimes
+## 2. Kugelblitz recoil, absorption and coupling
 
-In Wave-1 [`docs/kugelblitz-controller.md`](docs/kugelblitz-controller.md), we analyzed deterministic delayed feedback $\dot{M}(t) = \dot{m}_{\mathrm{feed}}(t - \tau) - \alpha(M)/M^2$ for the 2017 forum's inherited geometry: a **20-mile standoff pencil beam** aimed at a $M_0 = 10^5\text{ kg}$ neutral Schwarzschild hole ($R_s = 1.485 \times 10^{-22}\text{ m}$).
+At $10^5$ kg and $d=32{,}186.88$ m, the proportional controller can stabilize the mass **if the feed arrives**. The original recoil estimate contained a TeV-to-joule conversion error. At $P=7.19\times10^{24}$ W, a monoenergetic $423$ TeV spectrum gives $6.78\times10^{-5}$ J per quantum, $2.26\times10^{-13}$ kg m/s per kick and $1.06\times10^{29}$ kicks/s. In $214.73\,\mu$s the resulting three-dimensional RMS displacement is $1.34\times10^{-9}$ m. Integrating the hot free-field spectrum gives $1.53\times10^{-9}$ m. Either exceeds the ray capture radius by trillions.
 
-1. **Why Hawking shot-noise recoil kills the 20-mile aimed pencil beam:**
-   - At $M_0 = 10^5\text{ kg}$ ($k_B T_H = 105.7\text{ TeV}$, $P_{\mathrm{SEM}} = 7.19 \times 10^{24}\text{ W}$), discrete quanta of typical energy $\bar{E} \sim 4 k_B T_H \approx 423\text{ TeV}$ carry recoil $\delta p = \bar{E}/c = 2.26 \times 10^{-16}\text{ N}\cdot\text{s}$ at rate $\dot{N} \approx 1.06 \times 10^{32}\text{ s}^{-1}$.
-   - Across a single $20\text{-mile}$ speed-of-light round-trip $\tau = 2d/c = 214.7\,\mu\text{s}$ ($N = \dot{N}\tau \approx 2.28 \times 10^{28}$ emissions), random-walk momentum $\Delta P_{\mathrm{rms}} = \sqrt{N}\bar{E}/c \approx 3.41 \times 10^{-2}\text{ N}\cdot\text{s}$ ($\Delta v_{\mathrm{rms}} \approx 3.41 \times 10^{-7}\text{ m/s}$) wanders the hole's position by
-     $$\Delta x_{\mathrm{rms}}(\tau) = \frac{1}{\sqrt{3}}\,\Delta v_{\mathrm{rms}}(\tau)\,\tau \approx 4.23 \times 10^{-11}\text{ m} = 2.85 \times 10^{11}\,R_s \gg b_c = \frac{3\sqrt{3}}{2}R_s.$$
-2. **Why that does NOT settle the kugelblitz from first principles (the real Wave-2 questions):**
-   - Because $\Delta x_{\mathrm{rms}}(\tau) \propto \tau^{3/2}$, the $2.85 \times 10^{11}\,R_s$ miss is an artifact of the **20-mile sensor-steered pencil-beam architecture**, not a universal theorem!
-   - Testing black-hole feeding from first principles requires:
-     - **(i) Detailed-balance Page greybody absorption:** Replace geometric capture $\frac{27}{4}\pi R_s^2$ with the true spin- and frequency-dependent greybody absorption cross-section $\sigma_{\mathrm{abs},s}(\omega)$ (`Page 1976`; `Unruh 1976` for massive s-waves), testing the **mass-independent hardness law** $E_{\mathrm{feed}} / (k_B T_H)$ required to overcome low-frequency $(R_s \omega)^{2\ell+2s+2}$ barrier reflection;
-     - **(ii) Passive electromagnetic confinement of a charged hole:** A Reissner–Nordström charge $Q$ in a Penning/Paul trap supplies a zero-delay restoring force, traded off against **Schwinger $e^+e^-$ pair discharge** (`Gibbons 1975`) and stochastic Hawking charge emission;
-     - **(iii) Converging $4\pi$ / short-standoff geometries:** Evaluate the coupled stochastic $(M, Q, \vec{x}, \vec{v})$ plant across all architectures to determine whether any genuine stability + net-thrust regime exists.
+A centered, full-sphere dipole absorbs half its incident photon power at $E/(k_BT_H)=6.3681361591$. A small single aperture sees only a fraction of this angular mode. An extended shell still needs a center, sufficient power and a heat budget. For the charged design, even the extremal charge-to-mass ratio permits only $0.0862$ m/s² of comoving electric acceleration at $10^9$ V/m. The hot emission calculation gives charge fluctuations of a few elementary charges.
+
+The three architectures have different power sources and coupling requirements. The new calculation gives the conditional boundaries in $(M,d)$, a charged-current balance and the detector likelihood for beacon tracking. Ion species, detector response, trap geometry, damping and wall limits determine the remaining engineering outcomes. [Greybody feeding and trapping](docs/kugelblitz-greybody-and-trapping.md) · [Mass controller](docs/kugelblitz-controller.md)

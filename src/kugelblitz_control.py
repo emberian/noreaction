@@ -8,7 +8,7 @@ Computes in SI units:
 2. Primary-source audit of OA's 'Hawking's Knot' temperature formula (6.66e19 eV*kg/M vs. true
    hbar*c^3/(8*pi*G) = 1.0577e19 eV*kg/M, diagnosing substitution of Planck's h for hbar = h / 2pi).
 3. Relativistic photon and massive-particle geodesic capture cross-sections, Thomson Eddington limit
-   comparison (~3e12x super-Eddington at 10^9 kg), diffraction-limited photon energy E >= hc / R_s,
+   comparison, a reference photon energy hc / R_s at wavelength R_s,
    and Breit-Wheeler QED + hard Born gamma-gluon QCD optical depths across a 20-mile standoff.
 4. Exact linear delay-differential stability margins (s - lambda_u + K_p exp(-s*tau) = 0, solvable
    iff lambda_u * tau < 1), exact actuator-saturated reachability floor M_b, nonlinear DDE trajectories
@@ -234,19 +234,25 @@ def scheduled_rescue(m0, initial, queued, umax, delay, boundary):
     )
 
 
+def proportional_gain_window(lam, delay):
+    """Open stabilizing gain interval for the positive-growth delayed plant."""
+    if not 0.0 < lam * delay < 1.0:
+        return None
+
+    def gain_boundary(x):
+        if x == 0.0:
+            return 1.0 - lam * delay
+        if x == 0.5 * pi:
+            return -lam * delay
+        return x / np.tan(x) - lam * delay
+
+    theta = brentq(gain_boundary, 0.0, 0.5 * pi)
+    return [lam, float(theta / (delay * np.sin(theta)))]
+
+
 def margins(m, k, delay):
     lam = growth(m)
-    gains = None
-    if 0.0 < lam * delay < 1.0:
-        def gain_boundary(x):
-            if x == 0.0:
-                return 1.0 - lam * delay
-            if x == 0.5 * pi:
-                return -lam * delay
-            return x / np.tan(x) - lam * delay
-
-        theta = brentq(gain_boundary, 0.0, 0.5 * pi)
-        gains = [lam, float(theta / (delay * np.sin(theta)))]
+    gains = proportional_gain_window(lam, delay)
     base = dict(
         lambda_u_per_s=lam,
         kp_per_s=k,
