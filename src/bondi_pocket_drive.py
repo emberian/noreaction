@@ -686,6 +686,178 @@ def binary_example(mass, separation=100, neutral=True):
         )
 
 
+def undressed_binary(H, L, nr, nang, offset=0.0, exterior=1e-12):
+    """Free-space two-center Legendre/Newton solve for the fixed isolated densities.
+
+    nr midpoint cells on each of the three matter panels, nang Gauss latitudes.
+    On support i the unknown is (psi-P_i)/(kH/L). Apply the exact vacuum Green
+    function to the change in source, keeping the isolated monopoles analytic.
+    """
+    import numpy as np
+    from numpy.polynomial.legendre import leggauss, legvander
+    from scipy.sparse.linalg import LinearOperator, gmres
+
+    k, e, S = 6.67430e-11 / (2 * 299792458.0**2), exterior, 1.0
+    if H <= 0 or L <= S + 2*e or not offset < H:
+        raise ValueError("require positive hull, negative core and disjoint supports")
+    m_core = offset - H
+    scale = k * H / L
+    p = make_pocket("optimal", -4*k*m_core/e, 0.5, 50/e, 1/1024, float, sqrt, np.log)
+    s = (np.arange(nr) + 0.5) / nr
+    # Each panel stores r, isolated P, and r^2 dr (-Laplacian P)/P.
+    P_hull = 1 + k*H*(15 - 10*s**2 + 3*s**4)/(8*S)
+    hull = (S*s, P_hull, 7.5*k*H*(1-s*s)*s*s/(nr*P_hull))
+    panels = []
+    for layer in p.layers:
+        x, B, _, _, density, *_ = layer.geometry(s)
+        panels.append((e*x, np.sqrt(B), e*layer.width*density/(4*nr)))
+    core = tuple(np.concatenate(parts) for parts in zip(*panels))
+    bodies = (hull, core)
+    mu, weights = leggauss(nang)
+    modes = np.arange(nang)
+    V = legvander(mu, nang-1)
+    # The factor (2l+1) of the Legendre projection cancels the radial
+    # Green function's 1/(2l+1). Axisymmetry supplies the azimuthal integral.
+    project = (weights[:, None] / 2) * V
+
+    def radial_kernel(obs, src):
+        small = np.minimum(obs[:, None], src)
+        large = np.maximum(obs[:, None], src)
+        return (small/large)[..., None]**modes / large[..., None]
+
+    def translated(r, angles, dz, ref_radius):
+        axial = dz + r[:, None]*angles
+        distance = np.hypot(axial, r[:, None]*np.sqrt(1 - angles**2))
+        continuation = legvander(axial/distance, nang-1)
+        continuation *= (ref_radius/distance[..., None])**modes / distance[..., None]
+        return distance, continuation
+
+    kernels, translations, rhs, moments = [], [], [], []
+    for i, (r, _, drho) in enumerate(bodies):
+        other_r = bodies[1-i][0]
+        dz = (1-2*i)*L
+        d, transfer = translated(r, mu, dz, other_r[-1])
+        translations.append(transfer)
+        rhs.append((m_core/H if i == 0 else 1) * L/d)
+        kernels.append(radial_kernel(r, r) * drho[None, :, None])
+        moments.append(drho[:, None] * (r[:, None]/r[-1])**modes)
+    rhs = np.concatenate(rhs)
+
+    def project_source(f):
+        return [part @ project for part in np.split(f, [nr])]
+
+    def coefficients(projected):
+        return [np.sum(w*f, axis=0) for w, f in zip(moments, projected)]
+
+    def green(f):
+        projected = project_source(f)
+        coeff = coefficients(projected)
+        fields = []
+        for i in range(2):
+            local = np.einsum("rsl,sl->rl", kernels[i], projected[i]) @ V.T
+            fields.append(local + translations[i] @ coeff[1-i])
+        return np.concatenate(fields)
+
+    P = np.concatenate((P_hull, core[1]))[:, None]
+
+    def response(field):
+        # P/scale * ((1+scale*field/P)^5-1), retaining the sub-ulp tide.
+        x = scale * field / P
+        return field * (5 + x*(10 + x*(10 + x*(5 + x))))
+
+    field = rhs.copy()
+    for _ in range(12):
+        residual = field - rhs - green(response(field))
+        if np.max(np.abs(residual)) < 2e-12:
+            break
+        derivative = 5*(1 + scale*field/P)**4
+
+        def jac(vector):
+            return vector - green(derivative*vector.reshape(rhs.shape)).ravel()
+
+        step, info = gmres(LinearOperator((field.size, field.size), matvec=jac, dtype=float),
+                           -residual.ravel(), atol=0, rtol=2e-13)
+        if info:
+            raise ArithmeticError("undressed Newton linear solve failed")
+        field += step.reshape(rhs.shape)
+    else:
+        raise ArithmeticError("undressed nonlinear residual failed to converge")
+    assert np.all(P + scale*field > 0)
+    projected = project_source(response(field))
+    coeff = coefficients(projected)
+    defect = scale / k * (coeff[0][0] + coeff[1][0])
+    # Exact nonlinear angular feedback on the hull monopole at this field.
+    # Subtract its angular mean symbolically before the fifth power.
+    hull_field = field[:nr]
+    mean = (hull_field @ (weights/2))[:, None]
+    fluctuation = hull_field - mean
+    y = (scale / P_hull[:, None]) * fluctuation
+    base = 1 + scale * mean / P_hull[:, None]
+    mixed = fluctuation * y * (10*base**3 + y*(10*base**2 + y*(5*base + y)))
+    feedback = scale / k * (hull[2] @ mixed @ (weights/2))
+
+    # Common physical probes on all grids. Include center, two latitudes on
+    # the hull, and both core shell middles; evaluate the Green solution there.
+    angles = np.array([-1., 0., 1.])
+    probes = []
+    for i, (r, _, drho) in enumerate(bodies):
+        obs = np.array([0, S/2, S]) if i == 0 else np.array(
+            [e*layer.geometry(0.5)[0] for layer in p.layers])
+        d, transfer = translated(obs, angles, (1-2*i)*L, bodies[1-i][0][-1])
+        local = np.einsum("rsl,s,sl->rl", radial_kernel(obs, r), drho, projected[i])
+        probes.extend((local @ legvander(angles, nang-1).T + transfer @ coeff[1-i]
+                       + (m_core/H if i == 0 else 1)*L/d).ravel())
+    return dict(ADM_kg=offset + defect, interaction_kg=defect,
+                hull_induced_dipole_kg_m=coeff[0][1]*hull[0][-1]*scale/k,
+                hull_nonlinear_angular_feedback_kg=feedback,
+                scaled_psi_probes=np.array(probes),
+                max_scaled_residual=np.max(np.abs(residual)))
+
+
+def undressed_convergence(H, L, exterior=1e-12):
+    """Neutralize the full volume monopole on each grid and check refinement."""
+    import mpmath as mp
+    import numpy as np
+    from scipy.optimize import brentq
+
+    resolutions = ((16, 6), (32, 10), (64, 16))
+    grids = []
+    for nr, nang in resolutions:
+        def solve(offset):
+            return undressed_binary(H, L, nr, nang, offset, exterior)
+
+        untuned = solve(0)
+        defect = untuned["ADM_kg"]
+        root = brentq(lambda offset: solve(offset)["ADM_kg"], *sorted((0, -2*defect)),
+                      xtol=abs(defect)*2e-13, rtol=2e-14)
+        tuned = solve(root)
+        assert abs(tuned["ADM_kg"]) < 3e-12 * abs(defect)
+        grids.append((untuned, root, tuned))
+    for i in (1, 2):
+        prev, curr = grids[i-1][0], grids[i][0]
+        curr["probe_refinement"] = np.max(abs(curr["scaled_psi_probes"] - prev["scaled_psi_probes"]))
+    assert grids[2][0]["probe_refinement"] < 0.4 * grids[1][0]["probe_refinement"]
+    for values in ([g[0]["ADM_kg"] for g in grids], [g[1] for g in grids]):
+        assert 0 < abs(values[2]-values[1]) < 0.4 * abs(values[1]-values[0])
+    with mp.workdps(65):
+        kL = mp.mpf("6.67430e-11") / (2 * 299792458**2 * L)
+        mass = mp.mpf(H)
+        dressed = sum(bare_masses(mass, -mass, kL, mp.sqrt))
+        dressed_offset = neutral_offset(mass, kL, mp.sqrt) + mass
+    result = dict(dressed_ADM_kg=float(dressed),
+                  dressed_neutral_offset_from_minus_H_kg=float(dressed_offset))
+    for (nr, na), (g, root, tuned) in zip(resolutions, grids):
+        row = dict(
+            ADM_kg=g["ADM_kg"], neutral_offset_from_minus_H_kg=root, tuned_ADM_kg=tuned["ADM_kg"],
+            core_outer_mid_equatorial_scaled_delta_psi=g["scaled_psi_probes"][-2],
+            scaled_delta_psi_probe_refinement=g.get("probe_refinement"),
+            hull_induced_dipole_kg_m=g["hull_induced_dipole_kg_m"],
+            hull_nonlinear_angular_feedback_kg=g["hull_nonlinear_angular_feedback_kg"],
+            max_scaled_residual=g["max_scaled_residual"])
+        result[f"grid_{nr}x{na}"] = {key: float(value) for key, value in row.items() if value is not None}
+    return result
+
+
 def impulse_worldline(mplus, magnitude, force, time):
     """Finite constant laboratory force on the hull and its opposite on the signed core."""
     c = 299792458.0
@@ -870,7 +1042,7 @@ def main():
     parser.add_argument("--backend", choices=("auto", "arb", "preview"), default="auto")
     parser.add_argument("--mass", type=int, choices=(10**6, 10**9, 10**12))
     parser.add_argument("--profile", choices=("vdb", "optimal"))
-    parser.add_argument("--binary", action="store_true", help="two-body constraints at L=100 m")
+    parser.add_argument("--binary", action="store_true", help="dressed and undressed two-body constraints")
     parser.add_argument("--flight", action="store_true", help="signed-inertia reference trip")
     parser.add_argument("--verify", action="store_true", help="run short consistency checks")
     args = parser.parse_args()
@@ -878,11 +1050,18 @@ def main():
         verify()
         print("Variational, two-body constraint, and worldline checks passed.")
     binary_only = args.binary or args.flight or args.verify
+    if args.binary:
+        k = 6.67430e-11 / (2 * 299792458.0**2)
+        print("Finite-compactness comparison (kH/S=0.02, e=0.25 m, L=5 m)")
+        for key, value in undressed_convergence(0.02/k, 5., 0.25).items():
+            print(f"  {key} = {value}")
     for mass in (args.mass,) if args.mass else (10**6, 10**9, 10**12):
         results = {}
         if args.binary:
             results["isolated masses +H and -H"] = binary_example(mass, neutral=False)
             results["neutral axisymmetric initial data"] = binary_example(mass)
+            for L in (100., 5.):
+                results[f"undressed fixed profiles, L={L:g} m"] = undressed_convergence(mass, L)
         if args.flight:
             results["reference trajectory"] = flight_example(mass)
         if args.profile or not binary_only:

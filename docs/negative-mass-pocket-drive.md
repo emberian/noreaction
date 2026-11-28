@@ -182,6 +182,38 @@ b_-=-b_+-b_0,\quad m_-^{\rm iso}=b_-[1+\lambda(b_++2b_0)] .
 $$
 This is an exact three-source energy example on the weak branch. A distributed coil field needs its own stress-energy solution.
 
+### Undressed binary on all of space
+
+Now freeze **coordinate** density profiles, $\rho=\rho_+^0(r_+)+\rho_-^0(r_-)$. Use the same two isolated fields, including the thin positive inner pocket cap, and keep $I,t,e,S$ fixed while tuning the isolated core mass. There is no tidal multiplier or rescaling of either support. The proper volume element changes with $\psi$ so this experiment allows the individual proper energies and integrated baryon content to change. The interaction energy below means $(M_{\rm ADM}-m_+^{\rm iso}-m_-^{\rm iso})c^2$ under that prescription.
+
+**Free-space elliptic solve.** On each support let $q_i=-\Delta P_i$, $d=kH/L$, and solve for $f_i=(\psi-P_i)/d$ as a function of radius and polar angle. The isolated field of the companion supplies the incident term. The remaining sources for the Poisson equation, divided by $d$, are exactly
+$$
+s_i=\frac{q_i}{P_i}f_i(5+10y_i+10y_i^2+5y_i^3+y_i^4),\qquad y_i=d f_i/P_i .
+$$
+This subtraction keeps the interaction measurable even where $d$ is smaller than floating-point roundoff in $\psi$. Expand each source about its own center in Legendre polynomials. Mode $j$ acts through the free-space radial kernel $r_<^j/[(2j+1)r_>^{j+1}]$ against $s_j(r')r'^2dr'$. Translate its exterior multipoles to every point on the other support using the actual distance and polar angle to that center. The two integral equations are the regular-at-center, decaying-at-infinity inverse of the axisymmetric Laplacian. They include the intervening vacuum exactly at the retained angular order. Newton–GMRES iterates the full fifth power on the two-dimensional grids. Numerically the isolated solution selects the local branch; global uniqueness for signed data is unnecessary here.
+
+Each grid uses $n$ radial midpoint cells **on each** of the hull, inner cap and outer shell, and $a$ Gauss–Legendre latitudes per radius. The far-field coefficient gives the exact continuum tuning equation on this branch,
+$$
+0=M_{\rm ADM}(\delta)=\delta+\frac{d}{k}\sum_i\int r^2\langle s_i\rangle_\Omega\,dr,
+\qquad m_-^{\rm iso}(L)=-H+\delta.
+$$
+For each trial $\delta$ the code rebuilds the isolated core, solves the nonlinear elliptic equation, and brackets the zero of this monopole. Reporting $\delta$ separately avoids subtracting two printed masses near $10^9$ kg. The following are numerical roots of the full equation on each grid. Continuum accuracy is set by refinement.
+
+| $L$ (m), $H=10^9$ kg | Grid $n\times a$ | Untuned $M_{\rm ADM}$ (kg) | Neutral $\delta$ (kg) | $f_-$ at outer shell middle, equatorial latitude |
+|---:|---:|---:|---:|---:|
+| 100 | $16\times6$ | $-4.229747\,10^{-6}$ | $+4.229747\,10^{-6}$ | 0.57627944 |
+| 100 | $32\times10$ | $-4.226181\,10^{-6}$ | $+4.226181\,10^{-6}$ | 0.57663634 |
+| 100 | $64\times16$ | $-4.225289\,10^{-6}$ | $+4.225289\,10^{-6}$ | 0.57672563 |
+| 5 | $16\times6$ | $-8.459494\,10^{-5}$ | $+8.459494\,10^{-5}$ | 0.57627944 |
+| 5 | $32\times10$ | $-8.452362\,10^{-5}$ | $+8.452362\,10^{-5}$ | 0.57663634 |
+| 5 | $64\times16$ | $-8.450577\,10^{-5}$ | $+8.450577\,10^{-5}$ | 0.57672563 |
+
+For both $S/L=0.01$ and $0.2$, successive differences fall by a factor of four for the ADM mass, tuning offset and maximum field change at 15 fixed probes on both bodies. The latter falls from $3.57\,10^{-4}d$ to $8.93\,10^{-5}d$ in $\psi$. Second-order extrapolation gives $\delta\simeq4.2250\,10^{-6}$ and $8.4500\,10^{-5}$ kg. The dressed offsets at the same separations are $-7.42616\,10^{-12}$ and $-1.48523\,10^{-10}$ kg. Even the **sign** changes. At 5 m the undressed interaction energy is about $7.59\,10^{12}$ J below the dressed value. The pocket's signed layers respond individually to the companion field even when their isolated monopoles nearly cancel. Finite-separation tuning depends on what physical source data are held fixed.
+
+At 5 m the induced hull dipole in $\rho\psi^5$ is $1.0613\,10^{-11}$ kg m, compared with $2.6531\,10^{-14}$ kg m at 100 m. To measure nonlinear angular mixing itself, evaluate $\int_{+}\rho_+^0(\langle\psi^5\rangle-\langle\psi\rangle^5)d^3x$ by expanding about the angular mean. It contributes only $3.20\,10^{-31}$ kg at 5 m. Moderate angular size by itself produces very little nonlinear feedback for this weak external field.
+
+**Finite-compactness check.** To resolve this effect at macroscopic amplitude, the CLI also uses $kH/S=0.02$, $S=1$ m, $e=0.25$ m, $t=e/2$, $I=50$ m and $L=5$ m with the same cap and hull laws. The untuned ADM masses on the three grids are $(-2.840217,-2.836591,-2.835684)\,10^{24}$ kg. The neutral offsets are $(2.757593,2.754197,2.753348)\,10^{24}$ kg. The reference field probe takes the values $0.460786,0.461164,0.461258$ in units of $d$ above its isolated value. On the finest grid $M_{\rm ADM}/H=-0.052646$ and $\delta/H=+0.051117$, with a tuned monopole residual below $3\,10^{-16}H$. The angular mixing on the hull contributes $5.2563\,10^{19}$ kg. The dressed solution gives $+4.3090\,10^{23}$ kg untuned and $-4.3439\,10^{23}$ kg for its offset. These convergence tests estimate discretization error; the Arb enclosures apply to the spherical calculations.
+
 ## 4. What the signed masses predict in motion
 
 ### Throttle and worldlines
