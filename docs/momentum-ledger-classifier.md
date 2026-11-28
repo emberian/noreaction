@@ -2,7 +2,7 @@
 
 This document gives the general conservation and energy-condition argument requested in [`README.md`](../README.md), together with the primary-source audit of **Find 21** and **Find 61** in [`sources/47-claude-orions-arm.md`](../sources/47-claude-orions-arm.md):
 
-1. **Machine-checked general argument ([`lean/`](../lean/NoReaction.lean)):** For any device of bounded spatial extent starting from rest that claims displacement beyond its own diameter—or sustained subluminal cruise without propellant—state and machine-check in Lean 4 (`v4.30.0`, zero external dependencies, zero `sorry`, standard Lean kernel axioms `[propext, Classical.choice, Quot.sound]` only) **which exact conservation law, boundary-flux closure condition, ADM mass positivity condition, or pointwise energy condition must break, and by how much**.
+1. **Machine-checked general argument ([`lean/`](../lean/NoReaction.lean)):** For any device of bounded spatial extent starting from rest that claims displacement beyond its own diameter—or sustained subluminal cruise without propellant—state and machine-check in Lean 4 (`v4.36.0`, zero external dependencies, zero `sorry`, standard Lean kernel axioms `[propext, Classical.choice, Quot.sound]` only) **which exact conservation law, boundary-flux closure condition, ADM mass positivity condition, or pointwise energy condition must break, and by how much**.
 2. **Exhaustive propellantless-drive classifier:** Apply the checked ledger to every historical and speculative scheme in `README.md` and `Find 21`: Shawyer / Eagleworks RF-cavity EmDrive, Cannae grooved cavity, Woodward Mach-effect piezoelectric thruster, McCulloch Quantised Inertia / MiHsC (`arXiv:1604.03449v1`), Harold White's warp-field interferometer and toroidal warp metric, relativistic photon / gravitational-wave / kugelblitz rockets, Wisdom / Guéron–Maia–Matsas / Mendes–Poisson curved-spacetime swimming (`arXiv:gr-qc/0510054v2`, `arXiv:1707.08870v2`), Orion's Arm's magnetically coupled Displacement and Halo Drives, and encompassing Void Ships.
 3. **Chronological primary-source audit of Orion's Arm's forum record (`tid=146`, `tid=1075`, `tid=1493`, `tid=2513`):** Separate what OA contributors actually wrote (with exact handles, post IDs, and timestamps) from external physics controls that were **not** stated in the threads.
 4. **Machine-checked FTL–Relativity–Causality trilemma (`Find 61`, [`lean/NoReaction/FTLTrilemma.lean`](../lean/NoReaction/FTLTrilemma.lean)):** Prove over exact rational orthochronous boosts $\mathrm{SO}^+(1,1;\mathbb{Q})$ that **any** superluminal signal ($0 < \Delta t < \Delta x$) combined with boost invariance constructs a closed pastward return loop (`tachyonic_antitelephone`, `tachyonic_closed_loop`), and machine-check the two logically consistent escapes (preferred cosmic foliation vs. invariant subluminal light cone).
@@ -33,7 +33,7 @@ $$\big|M_x(t) - x_s(t) E(t)\big| = \left|\int_\Omega (x - x_s(t))(\tau_+ - \tau_
 
 ### 1.2 Inventory of Machine-Checked Lean 4 Theorems (`lean/`)
 
-Every theorem below builds cleanly via `lake build` under Lean `4.30.0` (`leanprover/lean4:v4.30.0`) with zero external libraries:
+Every theorem below builds cleanly via `lake build` under Lean `4.36.0` (`leanprover/lean4:v4.36.0`) with zero external libraries:
 
 | Module | Theorem | Exact Statement / Physical Meaning |
 | :--- | :--- | :--- |
