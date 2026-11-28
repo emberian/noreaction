@@ -76,7 +76,7 @@ class SphericalPoisson:
         # Evaluate each radial mode before Legendre synthesis. Avoid Ngrid x Nr x Nl arrays.
         p0, p1 = np.ones_like(r), mu
         for l, coeff in enumerate(self.series(modes).T):
-            u = cheb.chebval(t,coeff)
+            u = cheb.chebval(t,coeff) if np.any(coeff) else 0.
             u = np.where(r>self.boundary,modes[-1,l]*(self.boundary/np.maximum(r,self.boundary))**(l+1),u)
             pl = p0 if l == 0 else p1
             vals += u*pl
@@ -106,7 +106,9 @@ class Slice:
                     aDD22=4*wz*fac/3, aDD02=wx*fac)
 
 
-def initial_data(case, nr=93, nl=36):
+def initial_data(case, nr=93, nl=36, amplitude=None):
+    if case not in {"positive", "screened", "pulse"}:
+        raise ValueError(case)
     solver = SphericalPoisson(nr,nl)
     r, mu = solver.r[:,None], solver.mu
     x, z = r*np.sqrt(1-mu**2), r*mu
@@ -144,10 +146,34 @@ def initial_data(case, nr=93, nl=36):
         mono = (-source(updated)@solver.proj)[:,0]*solver.r**2
         integral = cheb.chebint(solver.series(mono))
         vol = solver.boundary*(cheb.chebval(1,integral)-cheb.chebval(-1,integral))
+        # Independent force on the free positive scalar from its exact subsystem balance.
+        # The potential stress is counted separately from both free energies.
+        def volume(values):
+            mono = (values@solver.proj)[:,0]*solver.r**2
+            coeff = cheb.chebint(solver.series(mono))
+            return 2*np.pi*solver.boundary*(cheb.chebval(1,coeff)-cheb.chebval(-1,coeff))
+        du_r = (solver.D@modes)@solver.angular.T
+        du_mu = leg.legval(mu, leg.legder(modes.T,axis=0)).reshape(nr,-1)
+        du_z = mu*du_r+np.divide((1-mu**2)*du_mu,r,out=np.zeros_like(x),where=r>0)
+        force_int = volume(updated**6*(2*COUPLING*phi*chi**2)*pz)
+        # gamma_ij,z = 4 gamma_ij (log psi)_,z; include time derivatives of both fields.
+        free_trace = 1.5*(p*updated**-6)**2-.5*(px**2+pz**2)*updated**-4
+        force_metric = volume(updated**6*2*du_z/updated*free_trace)
+        # Backward error on the perturbation u, without differentiating a constant 1.
+        d2u = solver.D@(solver.D@modes)
+        du = solver.D@modes
+        l = solver.degrees
+        src = source(updated)@solver.proj
+        pieces = (r*r*d2u,2*r*du,-l*(l+1)*modes,-r*r*src)
+        residual = np.max(abs(sum(pieces)[1:-1]))
         info = dict(case=case, amplitude=exotic, M_surface=float(mass), M_volume=float(vol),
-                    fixed_point_defect=float(defect), iterations=it+1, nr=nr, nl=nl,
+                    fixed_point_defect=float(defect), scaled_radial_residual=float(residual),
+                    Pz_source=float(volume(-p*pz+q*cz)), payload_force_interaction=float(force_int),
+                    payload_force_geometry=float(force_metric), iterations=it+1, nr=nr, nl=nl,
                     york_derivative_error=float(york_err), psi_min=float(updated.min()))
         return Slice(solver,modes,exotic,pulse,york,info)
 
+    if amplitude is not None:
+        return solve(amplitude)
     exotic = brentq(lambda b: solve(b).info["M_surface"],0.02,0.10,xtol=4e-16) if case=="screened" else 0.036
     return solve(exotic)
