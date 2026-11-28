@@ -11,7 +11,7 @@ This document resolves **Find 14** and **Find 62** in [`sources/47-claude-orions
 
 Orion's Arm's *"Void Factory"* (`https://www.orionsarm.com/eg-article/56a75bc63a599`, $S:4$ design) places a void-bubble generation assembly at the gravitational saddle point between two **unequal planetary-mass (multi-Earth) black holes** in a **highly eccentric orbit**, firing near periapsis just outside coalescence.
 
-### 1.1 Exact Brill–Lindquist Common Apparent Horizon Threshold $d_{\mathrm{crit}}(q)$
+### 1.1 Brill–Lindquist Common Apparent Horizon Threshold $d_{\mathrm{crit}}(q)$
 
 Let $L = \frac{G(M_1 + M_2)}{c^2}$ be the total gravitational length scale, $f_i = \frac{M_i}{M_1 + M_2}$, and $q = M_2 / M_1 \in (0, 1]$ the bare puncture mass ratio. On a time-symmetric ($K_{ij} = 0$) Brill–Lindquist slice $\gamma_{ij} = \psi^4 \delta_{ij}$ with $\psi = 1 + \frac{f_1 L}{2 r_1} + \frac{f_2 L}{2 r_2}$ ($\nabla^2 \psi = 0$), a common apparent horizon enclosing both punctures at isotropic separation $d$ is an axisymmetric minimal 2-sphere satisfying:
 
@@ -28,7 +28,7 @@ with regular orthogonal pole crossings $A(0) = 0, A(s_{\max}) = \pi$. Continuing
 
 *(Important physical caveat: Brill–Lindquist data has $K_{ij} = 0$ and zero angular momentum, modeling head-on turning points; an eccentric periapsis has $p_r = 0$ but nonzero tangential momentum $p_\phi = j/r_p \ne 0$, which adds Bowen–York extrinsic curvature $K_{ij}K^{ij} > 0$.)*
 
-### 1.2 Exact Saddle Location, Weyl Tidal Tensor, and Finite Curvature at Horizon Merger
+### 1.2 Saddle Location, Weyl Tidal Tensor, and Finite Curvature at Horizon Merger
 
 Between the two punctures along the $z$-axis ($r_1 + r_2 = d$), $\nabla \psi = 0$ locates the exact gravitational saddle at:
 
@@ -60,7 +60,7 @@ $$g_* = \frac{G N m}{R_{\min}^2}, \qquad T_* = \frac{G N m}{R_{\min}^3}.$$
 
 A mote at $\vec{r}_a = r_a \hat{n}_a$ ($|\hat{n}_a| = 1$, $s_a = R_{\min}/r_a \in [s_{\min}, 1]$) contributes $\vec{u}_a = s_a^2 \hat{n}_a$ and $H_a = s_a^3(3 \hat{n}_a \hat{n}_a^\top - I)$.
 
-### 2.1 Theorem 1: Exact Semidefinite Convex Hull of $(\vec{g}, E_{ij})$
+### 2.1 Theorem 1: Semidefinite Convex Hull of $(\vec{g}, E_{ij})$
 
 **Theorem 1 (`support` in [`src/gravity_synthesis.py`](../src/gravity_synthesis.py)):**
 *The closed convex hull of achievable dimensionless pairs $(\vec{u}, H) \in \mathbb{R}^3 \times \mathrm{Sym}^3_0(\mathbb{R})$ across all mote positions in $R_{\min} \le r_a \le R_{\max}$ (independent of $R_{\max} \ge R_{\min}$!) is **exactly** the semidefinite-representable spectrahedron:*

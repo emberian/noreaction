@@ -48,8 +48,8 @@ Every theorem below builds cleanly via `lake build` under Lean `4.36.0` (`leanpr
 | [`EnergyConditions.lean`](../lean/NoReaction/EnergyConditions.lean#L366-L426) | `wec_without_dec`, `nec_without_wec`, `nec_without_sec`, `type_iv_no_longitudinal_eigenvalue`, `type_iv_witness` | Exact counterexamples separating DEC, WEC, SEC, and NEC, plus proof that Hawking–Ellis Type IV ($\Delta_{\mathrm{HE}} = (\rho + p_x)^2 - 4 f^2 < 0$) has no real causal eigenvalue and violates NEC and WEC **even when Eulerian $\rho > 0$** (`(1, 2, 1, 0, 0)` gives $-2$ on null $(1,-1,0,0)$ and $-3$ on timelike $(2,-1,0,0)$, refuting single-observer positive-energy claims such as Lentz 2021). |
 | [`FTLTrilemma.lean`](../lean/NoReaction/FTLTrilemma.lean#L44-L201) | `hyperbolic_identity`, `boost_interval`, `boost_comp`, `compose_assoc`, `boost_inverse` | Exact rational group $\mathrm{SO}^+(1,1;\mathbb{Q})$ via $q \in (-1, 1) \cap \mathbb{Q}$, $\beta(q) = \frac{2q}{1+q^2}$, $\cosh_q = \frac{1+q^2}{1-q^2}$, $\sinh_q = \frac{2q}{1-q^2}$, preserving Minkowski interval and future causal cone. |
 | [`FTLTrilemma.lean`](../lean/NoReaction/FTLTrilemma.lean#L305-L366) | `tachyonic_antitelephone`, `tachyonic_closed_loop`, `preferred_no_return`, `subluminal_sum` | Every rational FTL leg $0 < \Delta t < \Delta x$ boosted by $q = \frac{\Delta t + \Delta x}{2\Delta x} \in (0, 1)$ returns to $\Delta x_{\mathrm{tot}} = 0$ at $\Delta t_{\mathrm{tot}} < 0$; waiting $-\Delta t_{\mathrm{tot}} > 0$ closes the causal loop to $(0,0)$. Preferred-frame positivity and subluminal invariance each block the loop. |
-| [`DriveClassifier.lean`](../lean/NoReaction/DriveClassifier.lean#L17-L90) | `propellantless_displacement_classification`, `steady_cruise_classification` | **Master Classifier Theorems:** Any rest-start translation $|x_1 - x_0| > 2R$ violates at least one of (1) Poincaré/ADM balance, (2) zero boundary outflow, (3) positive net ADM energy $E_{\mathrm{tot}} > 0$, or (4) non-negativity of energy $E_-(t_0) + E_-(t_1) = 0$. Any bounded-$E_-$ steady cruise violates (1) balance, (2) zero outflow, or (3) forces $E_{\mathrm{tot}} \le 0$ with $E_-(0) \ge E_{\mathrm{ship,rest}}$. |
-| [`DriveClassifier.lean`](../lean/NoReaction/DriveClassifier.lean#L156-L188) | `zero_tide_tractor_le_bound`, `tripod_zero_tide_and_optimal` | Exact rational proof of the sharp $\frac{1}{\sqrt{3}}\frac{G N m}{R_{\min}^2}$ zero-tide gravitational tractor bound (`Find 62`) and optimality of the 3-mote orthogonal tripod. |
+| [`DriveClassifier.lean`](../lean/NoReaction/DriveClassifier.lean#L17-L90) | `propellantless_displacement_classification`, `steady_cruise_classification` | **Contrapositive Disjunction Theorems:** Any rest-start translation $|x_1 - x_0| > 2R$ violates at least one of (1) Poincaré/ADM balance, (2) zero boundary outflow, (3) positive net ADM energy $E_{\mathrm{tot}} > 0$, or (4) non-negativity of energy $E_-(t_0) + E_-(t_1) = 0$. Any bounded-$E_-$ steady cruise violates (1) balance, (2) zero outflow, or (3) forces $E_{\mathrm{tot}} \le 0$ with $E_-(0) \ge E_{\mathrm{ship,rest}}$. *(Note: mapping specific physical devices to these branches in §2 is a field-theoretic argument in prose until the continuum Noether current and decay conditions are formalized directly; see [`HORSESHIT.md`](../HORSESHIT.md) §1.)* |
+| [`DriveClassifier.lean`](../lean/NoReaction/DriveClassifier.lean#L156-L188) | `zero_tide_tractor_le_bound`, `tripod_zero_tide_and_optimal` | Rational Cauchy–Schwarz bound $3\sum z_i^2 \le N \implies 3(\sum z_i)^2 \le N^2$ and component check $E_{ij} = 0$ on the orthogonal tripod `(1,0,0), (0,1,0), (0,0,1)` (`Find 62`). |
 
 ---
 
@@ -112,7 +112,7 @@ Why is this **not** a reactionless drive in empty space?
 
 Reading every post of `tid=146` (3 pages, 2013–2016), `tid=1075` (3 pages, 2014–2015), `tid=1493` (2 pages, 2015), and `tid=2513` (2016) in full establishes the exact historical record—including **crucial corrections to unverified secondary glosses**:
 
-### 4.1 Exact Attribution Table (What OA Contributors Actually Wrote)
+### 4.1 Attribution Table (What OA Contributors Actually Wrote)
 
 | Thread & Post | Author & Timestamp | Verbatim / Primary Argument | Audit Verdict |
 | :--- | :--- | :--- | :--- |
@@ -143,7 +143,7 @@ Orion's Arm's FTL FAQ (`oa_faq_ftl.html`) and Wormholes Guide (`oa_wormholes_gui
 - **(F) Superluminal Signaling (FTL):** At least one controllable signal/ship/wormhole shortcut connects emission $(0, 0)$ to reception $(\Delta t, \Delta x)$ with $0 < c \Delta t < \Delta x$.
 - **(C) Chronology / Causality:** No finite sequence of admissible signals and future-directed observer waits forms a closed causal loop returning to $(0, 0)$.
 
-### 5.1 Exact Rational Proof (`tachyonic_antitelephone` & `tachyonic_closed_loop`)
+### 5.1 Rational Boost Proof (`tachyonic_antitelephone` & `tachyonic_closed_loop`)
 
 In [`lean/NoReaction/FTLTrilemma.lean`](../lean/NoReaction/FTLTrilemma.lean) ($c = 1$), every rational boost parameter $q \in (-1, 1) \cap \mathbb{Q}$ defines an exact rational velocity and Lorentz transformation:
 

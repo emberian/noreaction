@@ -40,9 +40,9 @@ The Canon page (`136` HTML lines) contains a boxed **Please Note** preamble plus
 
 ---
 
-## 2. Exact Proofs of the Five Canon Contradictions (`minimal_unsatisfiable_cores`)
+## 2. Proofs of the Five Canon Contradictions (`minimal_unsatisfiable_cores`)
 
-Running [`src/canon_consistency.py`](../src/canon_consistency.py) extracts **8 minimal unsatisfiable cores** grouping into five exact physical clashes:
+Running [`src/canon_consistency.py`](../src/canon_consistency.py) extracts **8 minimal unsatisfiable cores** grouping into five physical clashes:
 
 ### 2.1 Clash 1: Wormhole Buses vs. Bekenstein & Bousso Holographic Bounds (`{I2, I4}`)
 

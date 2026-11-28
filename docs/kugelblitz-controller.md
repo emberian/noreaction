@@ -1,6 +1,8 @@
 # The Schwarzschild Kugelblitz Drive: Evaporation Physics, Radiative Feeding, and Delayed Feedback Control
 
-This document resolves **Find 20** in [`sources/47-claude-orions-arm.md`](../sources/47-claude-orions-arm.md), verified quantitatively by [`src/kugelblitz_control.py`](../src/kugelblitz_control.py) against primary black-hole evaporation and starship papers read in full (`Crane & Westmoreland 2009`, `arXiv:0908.1803v1`; `MacGibbon, Carr & Page 2008`, `arXiv:0709.2380v6`; `Ukwatta et al. 2016`, `arXiv:1510.04372v3`) and Orion's Arm's forum thread `tid=2644` (*"Schwarzschild Kugelblitz Drive; any reason it's not in OA?"*) and encyclopedia article *"Hawking's Knot"* (`https://www.orionsarm.com/eg-article/49a58545cf19f`).
+This document analyzes **Find 20** in [`sources/47-claude-orions-arm.md`](../sources/47-claude-orions-arm.md), verified numerically by [`src/kugelblitz_control.py`](../src/kugelblitz_control.py) against primary black-hole evaporation and starship papers read in full (`Crane & Westmoreland 2009`, `arXiv:0908.1803v1`; `MacGibbon, Carr & Page 2008`, `arXiv:0709.2380v6`; `Ukwatta et al. 2016`, `arXiv:1510.04372v3`) and Orion's Arm's forum thread `tid=2644` and article *"Hawking's Knot"* (`https://www.orionsarm.com/eg-article/49a58545cf19f`).
+
+> **Architecture Scope Note (See [`HORSESHIT.md`](../HORSESHIT.md) §2):** Section 3 below solves the *deterministic* mass-balance delay differential equation $\dot{M}(t) = \dot{m}_{\mathrm{feed}}(t - \tau) - \alpha(M)/M^2$ assuming the `tid=2644` standoff ($d = 20\text{ miles}$) and assuming the feed actually couples into the hole. As shown in [`HORSESHIT.md`](../HORSESHIT.md) §2, for an *uncharged, unconfined* $10^5\text{ kg}$ black hole fed by a $20\text{-mile}$ aimed pencil beam, discrete Hawking recoil wanders the hole's position by $\Delta x_{\mathrm{rms}}(\tau) \approx 4.2 \times 10^{-11}\text{ m} = 2.85 \times 10^{11}\,R_s$ per round-trip delay—so a remote pencil beam misses by 11 orders of magnitude unless replaced by short-standoff / $4\pi$ converging feeds or passive electromagnetic trapping of a charged hole, together with detailed-balance Page greybody absorption rather than geometric $\frac{27}{4}\pi R_s^2$ capture.
 
 ---
 
@@ -63,13 +65,13 @@ Evaluating Crane & Westmoreland's (`0908.1803`) starship regime ($M \in [10^5,\,
 
 ---
 
-## 3. Exact Delayed-Feedback Stabilization of an Evaporating Black Hole
+## 3. Delayed-Feedback Stabilization of an Evaporating Black Hole
 
 Suppose one *does* possess a captured-feed actuator delivering $\dot{m}_{\mathrm{feed}}(t - \tau) \in [0, U]$ after round-trip light/sensor/beam delay $\tau = 2d/c$ ($214.728\,\mu\text{s}$ at $d = 20\text{ miles}$):
 
 $$\frac{dM}{dt} = \dot{m}_{\mathrm{feed}}(t - \tau) - L(M(t)), \qquad L(M) = \frac{\alpha(M)}{M^2}.$$
 
-### 3.1 Exact Linear Stability Boundary (`margins` in [`src/kugelblitz_control.py`](../src/kugelblitz_control.py))
+### 3.1 Linear Stability Boundary (`margins` in [`src/kugelblitz_control.py`](../src/kugelblitz_control.py))
 
 Around equilibrium $M_0$ ($\dot{m}_{\mathrm{trim}} = L(M_0) < U$), let $\delta M = M - M_0$ and $\lambda_u = -L'(M_0) = \frac{2\alpha(M_0)}{M_0^3} - \frac{\alpha'(M_0)}{M_0^2} > 0$ ($\lambda_u = \frac{2}{3 t_{\mathrm{left}}(M_0)}$ on the hot SM plateau!). Under delayed proportional control $u(t) = \operatorname{clip}\big(L(M_0) - K_p\,\delta M(t),\, 0,\, U\big)$, the linearized characteristic quasi-polynomial is:
 
@@ -79,11 +81,11 @@ $$s - \lambda_u + K_p e^{-s\tau} = 0.$$
 1. **Necessary and sufficient delay ceiling:** A stabilizing proportional gain $K_p$ exists **if and only if**
    $$\lambda_u \tau < 1 \quad \Longleftrightarrow \quad \tau < \frac{1}{\lambda_u} \approx \frac{3}{2}\,t_{\mathrm{left}}(M_0).$$
    At $d = 20\text{ miles}$ ($\tau = 214.728\,\mu\text{s}$), $\lambda_u \tau < 1$ holds down to $M_{\min,\mathrm{lin}} = (2\alpha_{\mathrm{SM}}\tau)^{1/3} = \mathbf{70{,}038\text{ kg}}$ ($t_{\mathrm{left}} = 143.2\,\mu\text{s}$); below $70.04\text{ tonnes}$, **no proportional controller can stabilize the black hole from 20 miles away** because open-loop e-folding outruns the speed of light!
-2. **Exact gain window and critical delay margin:** For any $K_p > \lambda_u$, imaginary-axis Hopf crossings occur at $\omega_c = \sqrt{K_p^2 - \lambda_u^2}$ and critical delay
+2. **Gain window and critical delay margin:** For any $K_p > \lambda_u$, imaginary-axis Hopf crossings occur at $\omega_c = \sqrt{K_p^2 - \lambda_u^2}$ and critical delay
    $$\tau_c(K_p) = \frac{\arccos(\lambda_u / K_p)}{\sqrt{K_p^2 - \lambda_u^2}},$$
-   with rightmost spectrum $\operatorname{Re}(s_{\max}) = \lambda_u + \frac{1}{\tau}\operatorname{Re} W_0\!\big(-K_p \tau e^{-\lambda_u \tau}\big) < 0$ for $\tau < \tau_c(K_p)$, defining the exact open gain interval $K_p \in \left(\lambda_u,\, \frac{\theta}{\tau\sin\theta}\right)$ where $\theta\cot\theta = \lambda_u\tau$, $\theta \in (0, \frac{\pi}{2})$.
+   with rightmost spectrum $\operatorname{Re}(s_{\max}) = \lambda_u + \frac{1}{\tau}\operatorname{Re} W_0\!\big(-K_p \tau e^{-\lambda_u \tau}\big) < 0$ for $\tau < \tau_c(K_p)$, defining the open gain interval $K_p \in \left(\lambda_u,\, \frac{\theta}{\tau\sin\theta}\right)$ where $\theta\cot\theta = \lambda_u\tau$, $\theta \in (0, \frac{\pi}{2})$.
 
-### 3.2 Actuator Saturation, Exact Reachability Floor $M_b$, and Nonlinear DDE Verification
+### 3.2 Actuator Saturation, Reachability Floor $M_b$, and Nonlinear DDE Verification
 
 Linear stability does **not** protect against finite mass drops when feed power is capped at $U = \dot{m}_{\max} > L(M_0)$:
 - Let $M_* < M_0$ solve $L(M_*) = U$ ($M_* = M_0 / \sqrt{U / L(M_0)}$ on the plateau): once $M(t) \le M_*$, $\dot{M} \le U - L(M) \le 0$ even at 100% max feed, so evaporation to $M = 0$ is **unstoppable**.

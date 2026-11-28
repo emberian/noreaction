@@ -4,8 +4,8 @@ This document resolves the first hard problem in [`START.md`](../START.md) and *
 
 1. Recover the equations dropped by text extraction from Orion's Arm's *"Reactionless Drives"* article (`https://www.orionsarm.com/eg-article/493f29cc472f0`) and verify them line-by-line against primary general-relativity papers read in full.
 2. State the complete $3+1$ metric of the **void mote** across both its Alcubierre and Natário shift realizations, incorporating Van Den Broeck's microscopic-neck spatial conformal factor $B(r_s)$ and Loup, Waite, and Halerewicz's *Ex Somnium Ad Astra* (ESAA) lapse function $A(r_s)$.
-3. Compute the exact orthonormal Einstein and stress-energy tensors $T_{\hat{a}\hat{b}}$ (including time-dependent velocity $v_s(t)$ and acceleration $\dot{v}_s(t) \ne 0$), map exactly **which energy conditions fail and where** (together with Hawking–Ellis algebraic types), and compute **how much negative energy** each regime requires to 50-digit precision via [`src/void_mote.py`](../src/void_mote.py).
-4. Resolve the accelerating warp-bubble / Displacement Drive momentum ledger: prove how ADM and Bondi–Sachs 4-momentum are conserved at spatial and null infinity, show how an empty accelerating warp bubble balances internal momentum currents via transverse shear stress with $P_x^{\mathrm{ADM}}(t) \equiv 0$, and prove that **magnetic coupling to zero-ADM-mass void motes cannot impart sustained reactionless cruise to a positive-mass spacecraft**.
+3. Compute the orthonormal Einstein tensor $G_{\hat{a}\hat{b}}$ (and kinematic G-method stress-energy $T_{\hat{a}\hat{b}} := \frac{c^4}{8\pi G}G_{\hat{a}\hat{b}}$) for static and prescribed-trajectory $v_s(t)$ warp metrics, map which pointwise energy conditions fail in each zone, and evaluate the exotic-energy integral on Van Den Broeck's $n=80$ polynomial neck and $C^2$ quintic shift walls via [`src/void_mote.py`](../src/void_mote.py).
+4. Separate **kinematic G-method bookkeeping** from **dynamical general relativity**: show why prescribing an Alcubierre metric that equals $\eta_{\mu\nu}$ outside a compact sphere makes $P_x^{\mathrm{ADM}}(t) \equiv 0$ hold **by boundary fiat** (leaving the true dynamical accelerating-bubble problem open until $g_{\mu\nu}$ is coupled to a hyperbolic matter Lagrangian; see [`HORSESHIT.md`](../HORSESHIT.md)), and analyze what ADM/Bondi conservation requires for a positive-mass spacecraft coupled to a void mote (leading directly to the negative-ADM-mass Bondi-runaway pocket construction).
 
 All symbolic Christoffel-to-tetrad derivations and 50-digit quadratures in this document are reproduced by [`src/void_mote.py`](../src/void_mote.py). Primary sources read in full are cataloged in [`docs/sources-checked.md`](sources-checked.md).
 
@@ -112,7 +112,7 @@ Orion's Arm specifies two shift topologies (`oa_reactionless_drives.html`):
 
 ---
 
-## 3. Exact Orthonormal Stress-Energy Tensor $T_{\hat{a}\hat{b}}$
+## 3. Orthonormal Stress-Energy Tensor $T_{\hat{a}\hat{b}}$
 
 Projecting $G_{\mu\nu} = \frac{8\pi G}{c^4} T_{\mu\nu}$ onto the Eulerian orthonormal tetrad
 $$e_{\hat{0}}^\mu = n^\mu = \left(\frac{1}{A},\, \frac{v^i}{A}\right), \qquad e_{\hat{i}}^\mu = \left(0,\, \frac{\delta_i^j}{B}\right)$$
@@ -120,13 +120,13 @@ $$e_{\hat{0}}^\mu = n^\mu = \left(\frac{1}{A},\, \frac{v^i}{A}\right), \qquad e_
 
 ### 3.1 Region II: Van Den Broeck Pocket Neck ($A = 1, f = 1, B = B(r_s)$)
 
-Inside $f(r_s) \equiv 1$, the co-moving coordinate transformation $\xi = x - x_s(t)$ eliminates $v_s(t)$ and $\dot{v}_s(t)$ **identically** ($d\xi = dx - v_s(t)\,dt$), so Region II's local curvature is **strictly static and spherical** even when the mote accelerates! Its exact orthonormal components ($r \equiv r_s$, prime $= d/dr$) are:
+Inside $f(r_s) \equiv 1$, the co-moving coordinate transformation $\xi = x - x_s(t)$ eliminates $v_s(t)$ and $\dot{v}_s(t)$ ($d\xi = dx - v_s(t)\,dt$), so Region II's local curvature is **static and spherical** even when the mote accelerates. Its orthonormal components ($r \equiv r_s$, prime $= d/dr$) are:
 
 $$\rho_{\mathrm{II}}(r) = \frac{c^4}{8\pi G}\left(\frac{B'^2}{B^4} - \frac{2 B''}{B^3} - \frac{4 B'}{r B^3}\right),$$
 
 $$p_{\hat{r},\mathrm{II}}(r) = \frac{c^4}{8\pi G}\frac{B'(2 B + r B')}{r B^4}, \qquad p_{\hat{\theta},\mathrm{II}}(r) = p_{\hat{\phi},\mathrm{II}}(r) = \frac{c^4}{8\pi G}\frac{r B B'' - r B'^2 + B B'}{r B^4}, \qquad f_{\hat{i},\mathrm{II}} = 0.$$
 
-**Two exact identities in Region II:**
+**Two general identities in Region II:**
 1. **Universal Transverse NEC Violation Identity:** Adding $\rho_{\mathrm{II}}$ and $p_{\hat{\theta},\mathrm{II}}$ cancels the $B'^2/B^4$ nonlinearity identically:
    $$\rho_{\mathrm{II}}(r) + p_{\hat{\theta},\mathrm{II}}(r) = -\frac{c^4}{8\pi G\, r^3 B(r)^3}\frac{d}{dr}\!\big(r^3 B'(r)\big).$$
    Multiplying by $8\pi r^3 B^3 > 0$ and integrating across ANY smooth neck $[\tilde{R}, \tilde{R}+\tilde{\Delta}]$ with $B'(\tilde{R}) = B'(\tilde{R}+\tilde{\Delta}) = 0$ yields:
@@ -144,11 +144,11 @@ In `verify_overlapping_vdb_esaa_alcubierre()` ([`src/void_mote.py`](../src/void_
 
 $$\rho_{\mathrm{Euler}}(r,\theta) = \underbrace{\frac{c^4}{8\pi G}\left(\frac{B'^2}{B^4} - \frac{2B''}{B^3} - \frac{4B'}{r B^3}\right)}_{\text{3-Ricci scalar } {}^{(3)}R / (16\pi) \text{ — independent of } A(r)!} - \frac{c^4 v_s(t)^2}{32\pi G A(r)^2 B(r)^2}\Big[B^2 f'^2 \sin^2\theta - 4(f-1)B'(3(f-1)B' + 2 B f')\cos^2\theta\Big].$$
 
-Because the spatial 3-Ricci scalar ${}^{(3)}R$ of $\gamma_{ij} = B(r)^2 \delta_{ij}$ is purely intrinsic to $\Sigma_t$, **$A(r)^2$ cancels identically out of the Van Den Broeck neck energy density**. Even overlapping an arbitrarily huge ESAA lapse $A_0 = 10^{100}$ on top of Region II reduces $E_{\mathrm{II},-}$ by **zero percent**.
+Because the spatial 3-Ricci scalar ${}^{(3)}R$ of $\gamma_{ij} = B(r)^2 \delta_{ij}$ is intrinsic to the $K_{ij} = 0$ slice $\Sigma_t$ (the textbook Hamiltonian constraint when extrinsic curvature vanishes), **$A(r)^2$ does not enter the static Van Den Broeck neck energy density**. Loup et al.'s claimed $A_0$-suppression applies only to the $K_{ij} \ne 0$ shift wall (Region IV); overlapping an arbitrarily large ESAA lapse $A_0$ on top of Region II leaves $E_{\mathrm{II},-}$ unchanged (for Van Den Broeck's $n = 80$ polynomial profile, $-0.347\,M_\odot$ on a $50\text{ m}$ pocket; note that the numerical coefficient depends at $O(1)$ on the chosen neck profile $B(r)$, whereas NEC violation itself is profile-independent by §3.1).
 
 ### 3.3 Region IV: Accelerating Alcubierre + ESAA Wall ($B = 1$, $v_s(t)$ Time-Dependent)
 
-In comoving cylindrical coordinates $(t, \xi, \rho, \phi)$ with $G = c = 1$ (multiply by $\frac{c^4}{G}$ for SI), the exact 4D Christoffel-to-tetrad projection for arbitrary axisymmetric $f(\xi, \rho)$, $A(\xi, \rho)$, and **accelerating** $v_s(t)$ yields:
+In comoving cylindrical coordinates $(t, \xi, \rho, \phi)$ with $G = c = 1$ (multiply by $\frac{c^4}{G}$ for SI), the 4D Christoffel-to-tetrad projection for arbitrary axisymmetric $f(\xi, \rho)$, $A(\xi, \rho)$, and **accelerating** $v_s(t)$ yields:
 
 $$\rho_{\mathrm{IV}} = T_{\hat{0}\hat{0}} = -\frac{v_s(t)^2 (\partial_\rho f)^2}{32\pi A^2},$$
 
@@ -156,7 +156,7 @@ $$f_{\hat{\xi}} = T_{\hat{0}\hat{\xi}} = \frac{v_s(t)}{16\pi \rho A^2}\Big(\rho 
 
 $$f_{\hat{\rho}} = T_{\hat{0}\hat{\rho}} = \frac{v_s(t)}{16\pi A^2}\Big(-A\,\partial_\xi\partial_\rho f + 2(\partial_\rho A)(\partial_\xi f) - (\partial_\xi A)(\partial_\rho f)\Big), \qquad f_{\hat{\phi}} = 0.$$
 
-**Crucial exact feature of an accelerating bubble ($\dot{v}_s(t) \ne 0$):**
+**Acceleration dependence ($\dot{v}_s(t) \ne 0$):**
 Neither the Eulerian energy density $\rho_{\mathrm{IV}}$ nor the momentum density components $T^{\hat{0}\hat{i}} = -f_{\hat{i}}$ contain $\dot{v}_s(t)$, because the extrinsic curvature $K_{ij} = \frac{1}{2A}\mathcal{L}_\beta \gamma_{ij}$ depends only on the instantaneous velocity $v_s(t)$. The acceleration $\dot{v}_s(t)$ enters **exclusively** in the spatial stress tensor $T_{\hat{i}\hat{j}}$ via the Lie derivative $\mathcal{L}_n K_{ij}$:
 
 $$\frac{\partial p_{\hat{\xi}}}{\partial \dot{v}_s} = 0, \qquad \frac{\partial p_{\hat{\rho}}}{\partial \dot{v}_s} = \frac{\partial p_{\hat{\phi}}}{\partial \dot{v}_s} = -\frac{\partial_\xi f}{8\pi A^2}, \qquad \frac{\partial T_{\hat{\xi}\hat{\rho}}}{\partial \dot{v}_s} = +\frac{\partial_\rho f}{16\pi A^2}.$$
@@ -221,7 +221,7 @@ is strictly negative ($\Delta_{\mathrm{HE}} < 0$, complex conjugate eigenvalues,
 
 ## 5. How Much Negative Energy the Void Mote Actually Needs
 
-Running [`src/void_mote.py`](../src/void_mote.py) at 50-digit precision (`mp.dps = 50`) gives the exact negative-energy mass equivalents $M_- = E_- / c^2$ across all five canonical regimes (`1 M_sun = 1.98841 × 10^30 kg`, `l_Pl = 1.616255 × 10^-35 m`):
+Evaluating [`src/void_mote.py`](../src/void_mote.py) on the $C^2$ quintic shift profile $f_q(u)$ and Van Den Broeck's $n = 80$ neck polynomial gives the negative-energy mass equivalents $M_- = E_- / c^2$ across all five canonical regimes (`1 M_sun = 1.98841 × 10^30 kg`, `l_Pl = 1.616255 × 10^-35 m`; scaling exponents in $R_{\mathrm{ext}}, \Delta, R_{\mathrm{int}}$ are universal across smooth profiles, while numerical prefactors such as $\frac{5}{42}$ vs. $\frac{1}{12}$ and $-0.347$ depend at $O(1)$ on the specific wall/neck profile):
 
 | Regime | $R_{\mathrm{ext}}$ | Wall $\Delta_{\mathrm{warp}}$ | $v_s/c$ | $A_0$ | Region IV Alcubierre ($C^2$ smooth) | Region IV Natário ($C^2$ smooth) | ESAA static lapse NEC ($v_s=0$) | Region II VDB Neck $E_{\mathrm{II},-}$ | **Total Mote Negative Energy (Alcubierre)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -261,12 +261,14 @@ Orion's Arm's *"Reactionless Drives"* article asserts under **Momentum**:
 Equivalently, in asymptotically Cartesian (or harmonic) coordinates on $\mathbb{R}^{1,3}$, Landau and Lifshitz's symmetric stress-energy-momentum complex $\tau^{\mu\nu} = (-g)(T^{\mu\nu} + t^{\mu\nu}_{\mathrm{LL}}) = \partial_\alpha \partial_\beta H^{\mu\alpha\nu\beta}$ satisfies $\tau^{\mu\nu} = \tau^{\nu\mu}$ and $\partial_\mu \tau^{\mu\nu} = 0$ **as an exact nonlinear algebraic identity of Einstein's equations** $G^{\mu\nu} = \frac{8\pi G}{c^4} T^{\mu\nu}$, with $\int_{\mathbb{R}^3} \tau^{0\mu}\,d^3x = c P^\mu_{\mathrm{ADM}}$ and
 $$\frac{d}{dt}\int_{\mathbb{R}^3} x^i \tau^{00}(t, \vec{x})\,d^3x = c^2 P_i^{\mathrm{ADM}} = \text{const}.$$
 
-### 6.2 Exact Momentum Ledger of an Empty Accelerating Warp Bubble
+### 6.2 Kinematic G-Method Bookkeeping vs. the Open Dynamical Acceleration Problem
 
-First consider a pure void mote (Alcubierre, Natário, ESAA, or Van Den Broeck) whose metric equals $\eta_{\mu\nu}$ outside $r_s > R + \Delta/2$, accelerating arbitrarily along $x_s(t)$ with $\dot{v}_s(t) \ne 0$:
-- Because $\gamma_{ij} = \delta_{ij}$ and $K_{ij} = 0$ identically for all $r > |x_s(t)| + R + \Delta/2$, the ADM surface integrals on $S^2_\infty$ vanish at every instant $t$:
+> **Scope Warning (Synge's G-Method):** The calculation below is **kinematic G-method bookkeeping**, NOT a dynamical solution for an accelerating warp bubble. Declaring $g_{\mu\nu} = \eta_{\mu\nu}$ outside $r_s > R + \Delta/2$ for a prescribed trajectory $x_s(t)$ forces $E_{\mathrm{ADM}}(t) \equiv 0$ and $P_x^{\mathrm{ADM}}(t) \equiv 0$ **by boundary fiat**, and checking $\partial_t T^{\hat{0}\hat{\xi}} + \frac{1}{\rho}\partial_\rho(\rho T^{\hat{\xi}\hat{\rho}}_{\mathrm{accel}}) = 0$ (`src/void_mote.py:361-366`) merely expands the contracted Bianchi identity $\nabla_\mu G^{\mu\nu} \equiv 0$, which holds identically for *every* smooth metric regardless of physical realizability. Once exotic stress-energy obeys its own hyperbolic field equations from rest, an accelerating stress-energy distribution develops a time-varying quadrupole and cannot keep a strictly flat exterior without either radiating Bondi momentum to $\mathcal{I}^+$ or failing to accelerate. We do **not** claim §6.2 solves the dynamical accelerating warp bubble; see [`HORSESHIT.md`](../HORSESHIT.md) §0.
+
+Consider the prescribed Alcubierre ansatz whose metric is set equal to $\eta_{\mu\nu}$ outside $r_s > R + \Delta/2$ along a trajectory $x_s(t)$ with $\dot{v}_s(t) \ne 0$:
+- Because $\gamma_{ij} = \delta_{ij}$ and $K_{ij} = 0$ by fiat for all $r > |x_s(t)| + R + \Delta/2$, the ADM surface integrals on $S^2_\infty$ vanish trivially:
   $$E_{\mathrm{ADM}}(t) \equiv 0, \qquad P_x^{\mathrm{ADM}}(t) \equiv 0, \qquad C_x^{\mathrm{ADM}}(t) \equiv 0.$$
-- How does the interior stress-energy tensor satisfy $\nabla_\mu T^{\mu\nu} = 0$ when $\dot{v}_s(t) \ne 0$? As verified symbolically in Step `[3/5]` of [`src/void_mote.py`](../src/void_mote.py) (`cyl_div` and `div_shear_accel`), at $A = 1$ the Eulerian $x$-momentum density $T^{\hat{0}\hat{\xi}} = -f_{\hat{\xi}}$ is an **exact cylindrical divergence** in $\rho = \sqrt{y^2+z^2}$:
+- How does the resulting Einstein tensor $G^{\mu\nu}/(8\pi)$ satisfy the Bianchi identity $\nabla_\mu G^{\mu\nu} \equiv 0$ when $\dot{v}_s(t) \ne 0$? In Step `[3/5]` of [`src/void_mote.py`](../src/void_mote.py) (`cyl_div` and `div_shear_accel`), at $A = 1$ the Eulerian $x$-momentum density $T^{\hat{0}\hat{\xi}} = -f_{\hat{\xi}}$ is a cylindrical divergence in $\rho = \sqrt{y^2+z^2}$:
   $$T^{\hat{0}\hat{\xi}}(t, \xi, \rho) = -\frac{c^3 v_s(t)}{16\pi G\,\rho}\frac{\partial}{\partial\rho}\!\left(\rho \frac{\partial f}{\partial\rho}\right).$$
   Integrating across any transverse plane $\xi = \text{const}$ gives:
   $$\int_0^\infty 2\pi \rho\, T^{\hat{0}\hat{\xi}}(t, \xi, \rho)\,d\rho = -\frac{c^3 v_s(t)}{8 G}\Big[\rho \frac{\partial f}{\partial\rho}\Big]_0^\infty = 0 \qquad \forall\,\xi, t!$$
