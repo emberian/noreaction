@@ -588,17 +588,53 @@ def evaluate_vdb_neck_high_precision(
         r_dim = ratio + 1 - w
         return 4 * mp.pi * (r_dim**2) * (b**3) * rho_dimless(w)
 
-    # Find the exact sign-change root w_0 in (0.9, 1.0) where rho_dimless(w_0) = 0
-    w_zero = mp.findroot(rho_dimless, mp.mpf("0.981"), tol=mp.mpf("1e-35"))
+    def _bisect_root(fn, lo: mp.mpf, hi: mp.mpf, steps: int = 180) -> mp.mpf:
+        flo = fn(lo)
+        fhi = fn(hi)
+        assert flo * fhi <= 0, f"Root not bracketed on [{lo}, {hi}]: f(lo)={flo}, f(hi)={fhi}"
+        for _ in range(steps):
+            mid = (lo + hi) / 2
+            fmid = fn(mid)
+            if fmid == 0:
+                return mid
+            if flo * fmid <= 0:
+                hi, fhi = mid, fmid
+            else:
+                lo, flo = mid, fmid
+        return (lo + hi) / 2
 
-    # Find negative peak of rho_dimless in (0.1, 0.6)
-    w_peak = mp.findroot(
-        lambda x: mp.diff(rho_dimless, x), mp.mpf("0.349"), tol=mp.mpf("1e-30")
+    # Find the exact sign-change root w_0 strictly inside (0, 1) where rho_dimless(w_0) = 0:
+    # Note: ddB_dr2 changes sign at w = (n-2)/(n-1) = 78/79 ~ 0.98734, while the 1/r term shifts w_0 slightly left.
+    w_zero = _bisect_root(rho_dimless, mp.mpf("0.5"), mp.mpf("0.9999"))
+    assert 0 < w_zero < 1, f"w_zero escaped (0,1): {w_zero}"
+
+    # Find the minimum areal radius (the throat!) strictly inside (0, 1) where d(r*B)/dr = 0:
+    w_throat = _bisect_root(
+        lambda w: B_of_w(w) + (ratio + 1 - w) * dB_dr_dimless(w),
+        mp.mpf("0.01"),
+        mp.mpf("0.99"),
+    )
+
+    # Find negative peak of rho_dimless strictly inside (0.1, w_zero)
+    w_peak = _bisect_root(
+        lambda x: mp.diff(rho_dimless, x, h=mp.mpf("1e-20")),
+        mp.mpf("0.1"),
+        mp.mpf("0.8"),
     )
     rho_min_dimless = rho_dimless(w_peak)
 
-    e_neg_geom = mp.quad(proper_integrand, [0, w_zero]) * delta_tilde
-    e_pos_geom = mp.quad(proper_integrand, [w_zero, 1]) * delta_tilde
+    # Split quadrature around w_throat (where B transitions from ~1 to ~alpha) for 45+ digit accuracy:
+    neg_pts = sorted(
+        [
+            mp.mpf(0),
+            w_throat * mp.mpf("0.8"),
+            w_throat,
+            min(w_zero, w_throat * mp.mpf("1.2")),
+            w_zero,
+        ]
+    )
+    e_neg_geom = mp.quad(proper_integrand, neg_pts) * delta_tilde
+    e_pos_geom = mp.quad(proper_integrand, [w_zero, mp.mpf(1)]) * delta_tilde
 
     # Check Misner-Sharp mass integral: dm = 4 pi R_areal^2 (dR_areal/dr) rho dr
     def ms_integrand(w: mp.mpf) -> mp.mpf:
@@ -607,26 +643,14 @@ def evaluate_vdb_neck_high_precision(
         r_dim = ratio + 1 - w
         R_dim = r_dim * b
         dR_dr = b + r_dim * db
-        # Note: r increases as w decreases (dr = -delta_tilde dw), so int_{r_tilde}^{r_tilde+delta} (...) dr
-        # = delta_tilde * int_0^1 (...) dw
         return 4 * mp.pi * (R_dim**2) * dR_dr * rho_dimless(w)
 
-    m_adm_geom = mp.quad(ms_integrand, [0, 1]) * delta_tilde
+    all_pts = sorted(list(set(neg_pts + [mp.mpf(1)])))
+    m_adm_geom = mp.quad(ms_integrand, all_pts) * delta_tilde
 
-    # Also find the minimum areal radius (the throat!) where d(r*B)/dr = 0:
-    # Near w_throat, (ratio + 1 - w) * alpha * n * (n - 1) * w^(n - 2) * (1 - w) ~ 1,
-    # so w_init ~ (1 / ((ratio + 1) * alpha * n * (n - 1)))^(1 / (n - 2)) is right in the basin!
-    w_init = (mp.mpf(1) / ((ratio + 1) * alpha * n * (n - 1))) ** (
-        mp.mpf(1) / (n - 2)
-    )
-    w_throat = mp.findroot(
-        lambda w: B_of_w(w) + (ratio + 1 - w) * dB_dr_dimless(w),
-        w_init,
-        tol=mp.mpf("1e-35"),
-    )
     r_throat_areal = (ratio + 1 - w_throat) * delta_tilde * B_of_w(w_throat)
-    # Misner-Sharp mass AT the throat: since dR/dr = 0 at w_throat, 1 - 2m/R = ((dR/dr)/B)^2 = 0 => m = R_throat / 2!
-    m_at_throat_geom = mp.quad(ms_integrand, [w_throat, 1]) * delta_tilde
+    throat_pts = sorted([w for w in all_pts if w >= w_throat] + [w_throat])
+    m_at_throat_geom = mp.quad(ms_integrand, throat_pts) * delta_tilde
 
     return {
         "w_zero": mp.nstr(w_zero, 12),
