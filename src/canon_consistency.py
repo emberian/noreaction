@@ -299,12 +299,27 @@ def enumerate_system():
                 assert all(satisfiable(set(core) - {i}) for i in core)
                 cores.append(sorted(by_id[i] for i in core))
     repairs.sort(key=lambda r: (-len(r["supported"]), r["remove"]))
+    leaves = {node for cone in cones.values() for node in cone} - DEPENDENCIES.keys()
+    providers = {p: {key for key in source if p == key or p in READINGS.get(key, ())}
+                 for p in leaves}
+    # Positive Horn consequences supply alternative provenance for a prerequisite.
+    # Negative assertions supply exclusion evidence, including PN2 for Picotech.
+    implications = {clause[-1]: [] for clause in BACKGROUND if not clause[-1].startswith("!")}
+    for clause in BACKGROUND:
+        if clause[-1] in implications:
+            implications[clause[-1]].extend(term.removeprefix("!") for term in clause[:-1])
+    for node in TopologicalSorter(implications).static_order():
+        parents = implications.get(node, ())
+        direct = {key for key in source if node == key or node in READINGS.get(key, ())}
+        providers[node] = direct.union(*(providers[parent] for parent in parents))
     return dict(bullets=sum(map(len, SECTIONS.values())), note_topics=len(NOTES),
                 supplementary_claims=len(ARTICLES), mus=sorted(cores), mcs=repairs,
                 edges=DEPENDENCIES, support_cones=cones,
-                source_support={leaf: sorted(key for key in source
-                    if leaf == key or leaf in READINGS.get(key, ()))
-                    for leaf in sorted({n for cone in cones.values() for n in cone} - DEPENDENCIES.keys())})
+                source_support={n: sorted(providers[n]) for n in sorted(leaves)},
+                source_cones={tech: sorted(set().union(*(providers[n] for n in cones[tech] if n in leaves)))
+                              for tech in TECHNOLOGIES},
+                exclusions={n: sorted(key for key in READINGS if "!" + n in READINGS[key])
+                            for n in sorted(leaves) if any("!" + n in facts for facts in READINGS.values())})
 
 
 def verify_html(path):
@@ -371,4 +386,3 @@ if __name__ == "__main__":
     if args.verify_html:
         verify_html(args.verify_html)
     print(json.dumps(enumerate_system(), indent=2))
-
