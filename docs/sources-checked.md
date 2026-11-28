@@ -39,16 +39,24 @@ Every outside claim and equation in `sources/47-claude-orions-arm.md` is treated
 6. **Marcel Lossi**, *"Void Swarms"* (`https://www.orionsarm.com/eg-article/4b76a3e624ba6`, 2010-02-13). Read in full.
 7. **Todd Drashner**, *"Void Pocket"* (`https://www.orionsarm.com/eg-article/5624484e9ce65`, 2015-10-18). Read in full. Diagram caption explicitly adopts Van Den Broeck's four-region decomposition (Regions I, II, III, IV). States black-hole collapse limit of $1.49 \times 10^{15}\text{ kg}$ for a $1\text{ pm}$ ($10^{-12}\text{ m}$) radius bubble (note: Schwarzschild horizon radius $r_s = 2GM/c^2$ equals diameter $2R = 2\times 10^{-12}\text{ m}$ at $M = R c^2 / G = 1.3466 \times 10^{15}\text{ kg}$, and equals radius $R = 10^{-12}\text{ m}$ at $M = R c^2 / (2G) = 6.733 \times 10^{14}\text{ kg}$).
 8. **Todd Drashner**, *"Void Factory"* (`https://www.orionsarm.com/eg-article/56a75bc63a599`, 2016-01-26). Read in full. Note discrepancy with Find 14's summary: the article states S4 void factories suffice *"for the creation of a Displacement drive core every few years"* (since one Displacement drive core comprises many individual void bubbles), while each S4 factory produces *"one to a few dozen void bubbles per day"* (and an S5 factory produces $1\text{ s}^{-1} = 31{,}536{,}000\text{ yr}^{-1}$).
-9. **Orion's Arm Canon & FAQ Pages**, read in full from raw HTML:
-   - *"Canon"* (`https://www.orionsarm.com/xcms.php?r=oa-page&page=gen_canon`).
+9. **Additional Orion's Arm Encyclopedia Articles & Canon/Chronology Pages**, read 100% in full from raw HTML/PDF:
+   - *"Canon"* (`https://www.orionsarm.com/xcms.php?r=oa-page&page=gen_canon`, 86 bullets + Please Note box).
    - *"FTL in OA"* (`https://www.orionsarm.com/xcms.php?r=oa-faq&topic=FTL%20in%20OA`).
    - *"Why are certain things excluded?"* (`https://www.orionsarm.com/xcms.php?r=oa-faq&topic=Why%20are%20certain%20things%20excluded?`).
-10. **Orion's Arm Primary Forum Threads**, read in full across all pages:
-   - `tid=2644` (*"Kugelblitz drive?"*, 2017-01-19 to 2017-01-20).
-   - `tid=146` (*"Warp Field Mechanics 101 / Harold White's interferometer"*, 2013, 3 pages).
-   - `tid=1075` (*"NASA tests 'impossible' thruster (Cannae / EmDrive)"*, 2014-08, 3 pages).
-   - `tid=1493` (*"NASA Eagleworks EMDrive vacuum test"*, 2015-04 to 2015-05, 2 pages).
-   - `tid=2513` (*"Peer-reviewed Eagleworks AIAA JPP paper"*, 2016-11).
+   - *"Why No Time Travel in OA"* by Steve Bowers (`https://www.orionsarm.com/page/240`, updated 2016-01-01).
+   - *"Wormholes and Causality"* by Jim Wisniewski (`https://www.orionsarm.com/page/322`). Checks only a single spacelike wormhole against light-speed return, missing two-wormhole Roman-ring CTCs (`docs/canon-axioms.md`).
+   - *"Traversable Lorentzian Wormholes: An Overview"* by Adam Getchell (2003, `https://www.orionsarm.com/fm_store/TraversableLorenzianWormholes-Overview.pdf`, 12 pp.) and *"Wormholes - A Layman's Guide"* (`https://www.orionsarm.com/eg-article/48545a0f6352a`).
+   - *"Wormhole Bus"* by M. Alan Kazlev and Steve Bowers (`https://www.orionsarm.com/eg-article/47003b750f81a`, 2001-12-12).
+   - *"Bekenstein Bound"* by Anders Sandberg (`https://www.orionsarm.com/eg-article/460c382e16353`, 2001-10-08).
+   - *"Bremermann's Limit"* by Mike Parisi and Steve Bowers (`https://www.orionsarm.com/eg-article/4611947064514`, 2007-12-31). Explicitly enforces Bremermann's limit down to the $10^{-24}\text{ g}$ proton scale, directly contradicting `oa_canon.html` bullet `I3`.
+   - *"Hawking's Knot"* (`https://www.orionsarm.com/eg-article/49a58545cf19f`). Prints `k_b T = 6.66E19 eV kg / M`, substituting Planck's $h$ for $\hbar = h/(2\pi)$ (`2\pi` too high; true value $1.0573 \times 10^{19}\text{ eV}\cdot\text{kg}/M$).
+   - *"Black Angel"* (`https://www.orionsarm.com/eg-article/4802a9aa5ef30`), *"Deep Well"* (`https://www.orionsarm.com/eg-article/46703f8c25059`), and *"Quantum Ansible"* (`https://www.orionsarm.com/eg-article/4802aad85be32`).
+10. **Orion's Arm Primary Forum Threads**, read in full across all accessible pages:
+   - `tid=2644` (*"Schwarzschild Kugelblitz Drive; any reason it's not in OA?"*, 2017-01-19 to 2017-01-20). Note: an older thread `tid=266` linked by `Rynn` in `pid=29135` returned MyBB `error_nopermission` (login required) and could not be checked without authentication.
+   - `tid=146` (*"Harold White's warp drive and OA"*, 2013-04 to 2016-12, 3 pages).
+   - `tid=1075` (*"The Emthruster: Thrust without reaction?"*, 2014-08 to 2015-05, 3 pages).
+   - `tid=1493` (*"Warp and Reactionless drive topic"*, 2015-04 to 2015-05, 2 pages).
+   - `tid=2513` (*"EmDrive Space Engine Passes Peer Review"*, 2016-11).
 
 ---
 
