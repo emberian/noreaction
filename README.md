@@ -48,3 +48,15 @@ Orion's Arm allows one reactionless drive, the **void mote**, built on a Van Den
   - [`docs/strong-field-and-gravity-synthesis.md`](docs/strong-field-and-gravity-synthesis.md) — Find 14 & Find 62 solutions.
   - [`docs/canon-axioms.md`](docs/canon-axioms.md) — Find 59 solution.
 - [`START.md`](START.md), [`TERMINAL.md`](TERMINAL.md), [`sources/47-claude-orions-arm.md`](sources/47-claude-orions-arm.md): original prompt and source finds.
+- [`HORSESHIT.md`](HORSESHIT.md): candid self-audit of what is still approximate or unclosed in this repository and in the warp/kugelblitz literature (including the $2.85 \times 10^{11}\,R_s$ quantum Hawking shot-noise recoil killer on beam-fed kugelblitzes and Synge's G-method problem), external SOTA libraries to pull in (`FLINT`/`Arb`, `Clarabel`, `TwoPunctures`, `CAPD`), and concrete technical bridges to our sister repositories.
+
+---
+
+## Next Directions & Sister Repositories
+
+Full details and equations for each seam and cross-repo bridge are in [`HORSESHIT.md`](HORSESHIT.md):
+
+- **[`obend`](https://github.com/emberian/obend) & [`obebuilder`](https://github.com/emberian/obebuilder):** Evolve localized shift/exotic-matter pulses dynamically inside `obend`'s certified `BonaMassoZ4c1D` and `BssnZ4cConstraint3D` hyperbolic relativity solvers (`#pde_solver` → `EndToEndPdeCert` Q32.32 error tubes + RDNA2 WGSL + Yosys-LEC RTL) instead of prescribing static kinematics via Synge's G-method; port our delayed kugelblitz separatrix and $\frac{1}{\sqrt{3}}$ tidal spectrahedron into `Obend.Judge.registry` (`Flowpipe`, `SosLyapunov`); enforce `#tooth` mutation/non-vacuity gates on [`lean/`](lean/NoReaction.lean); and run [`docs/canon-axioms.md`](docs/canon-axioms.md) as constructive frontmatter `law` clauses in an `obend open` vault.
+- **[`minidregg`](https://github.com/emberian/minidregg):** Turn `MomentumLedger` + `DriveClassifier` into a constructive `World.admit` / `can --any` maneuver referee (paired with validated orbital Taylor-model enclosures and exposed to resident agents through the `mini_oracle_call` specialist appliance), refusing unbudgeted $\Delta v$ proposals by naming the violated conservation clause and returning the minimum propellant or $300\text{ MW/N}$ radiation flux required.
+- **[`dregg`](https://github.com/emberian/dregg) (`breadstuffs`):** Mirror ADM zero-sum conservation ($M_{\mathrm{ADM}} = 0$ gravitationally shielded Void Ships vs. unbacked positive-mass moves) onto `dregg`'s linear zero-sum cell balances and `shield`/`unshield` verbs, enforcing subluminal causality (`FTLTrilemma`) and Roman-ring-free wormhole DAGs as turn-level laws in persistent multi-agent worlds.
+- **[`spice-smt-bench`](https://github.com/emberian/spice-smt-bench) & [`whatember`](https://github.com/emberian/whatember):** Lift our floating-point `scipy` BVP/DDE numerics (`void_factory_binary.py`, `kugelblitz_control.py`) to exact rational lexing, `FLINT`/`Arb` ball enclosures, and `LeanCert` continuous-time ODE/stochastic-recoil certificates; see [`whatember`](https://github.com/emberian/whatember) for the workshop-wide map.
