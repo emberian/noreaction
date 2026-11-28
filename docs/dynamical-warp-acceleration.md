@@ -65,7 +65,7 @@ p=-Ce(4r^2-20/3)/(8\pi A),\quad
 q=[Azp-(4/3)Cze/(8\pi)]/b .
 $$
 
-These primitive data give $8\pi J=C e^2[(4r^2-20/3)\hat z+(4/3)z\mathbf{x}]$, with opposite signs in the core and annulus at $z=0$. The Helmholtz split of $\Delta_L W=8\pi J$ has $\mathrm{div}\,W=-2Cze^2$, zero transverse vector potential and $\Delta W^z=C(4r^2-6)e^2$. The radial solver computes $W^z$ and differentiates it for $\tilde A=LW$. The exact decaying solution $W^z=Ce^2$ checks the result. The vector equation decouples from $\psi$ because the freely specified variables are $p,q$. Its square and both physical scalar momenta still enter the Hamiltonian solve. $P_z^{\rm ADM}=0$ follows from the rapidly decaying $LW$. The individual fields already carry current on this slice. All three cases start with lapse one, shift and shift driver zero.
+These primitive data give $8\pi J=C e^2[(4r^2-20/3)\hat z+(4/3)z\mathbf{x}]$, with negative axial current in the core and positive axial current in the annulus at $z=0$. The cancellation is over the three-dimensional volume. The current can have nonzero integral on an individual transverse plane. The Helmholtz split of $\Delta_L W=8\pi J$ has $\mathrm{div}\,W=-2Cze^2$, zero transverse vector potential and $\Delta W^z=C(4r^2-6)e^2$. The radial solver computes $W^z$ and differentiates it for $\tilde A=LW$. The exact decaying solution $W^z=Ce^2$ checks the result. The vector equation decouples from $\psi$ because the freely specified variables are $p,q$. Its square and both physical scalar momenta still enter the Hamiltonian solve. $P_z^{\rm ADM}=0$ follows from the rapidly decaying $LW$. The individual fields already carry current on this slice. All three cases start with lapse one, shift and shift driver zero.
 
 | Initial slice | $b$ | Exterior mass | Source mass | $\int J_z d^3x$ |
 |---|---:|---:|---:|---:|
@@ -96,7 +96,7 @@ The first term transports field energy. The terms multiplied by $z-z_+$ change t
 
 The early shift of the centroid toward the phantom lobe thus coexists with **negative** initial momentum transfer to the positive field. For its free stress tensor the integrated balance is $\dot P_{\phi z}=\int\sqrt\gamma[V_\phi\partial_z\phi+\tfrac12T_\phi^{ab}\partial_z g_{ab}]\,d^3x$. The two contributions are $-3.739\times10^{-4}$ and $+6.52\times10^{-6}$ in the positive-mass release, $-1.014\times10^{-3}$ and $+1.80\times10^{-5}$ in the screened release. The interaction is an internal force, present before the radiation burst reaches the detector. [Initial-slice centroid calculation](../src/warp_nr/release.py)
 
-The positive-mass exterior has a Coulomb monopole on the initial slice. Screening removes that monopole while leaving a dipole coefficient $-0.00888290$ in $\psi=1+\sum c_\ell P_\ell(\cos\theta)/r^{\ell+1}$. Its tidal field is already nonzero. Under isolated asymptotically flat evolution, ADM momentum at spatial infinity retains its initial value; a sphere crossed by outgoing waves can gain or lose enclosed momentum. The Bondi charge tracks the latter balance in the null limit.
+The positive-mass exterior has a Coulomb monopole on the initial slice. Screening removes that monopole while leaving a dipole coefficient $-0.00888290$ in $\psi=1+\sum c_\ell P_\ell(\cos\theta)/r^{\ell+1}$. Its tidal field is already nonzero. The Gaussian matter profiles have exponentially small tails at all radii. Under isolated asymptotically flat evolution, ADM momentum at spatial infinity retains its initial value. A sphere crossed by outgoing waves can gain or lose enclosed momentum. The Bondi charge tracks the latter balance in the null limit.
 
 ### Coupled time evolution
 
@@ -122,3 +122,56 @@ The Landau–Lifshitz complex gives a separate time-dependent check on **both** 
 
 Independently, the worldtube routine differentiates the interpolated four-metric once. In $16\pi(-g)t_{\rm LL}^{ab}=\partial_i\partial_j H^{aibj}-2(-g)G^{ab}$ all second metric derivatives cancel. Both terms can therefore be evaluated on the affine metric having the same value and first derivatives at each quadrature point. Adding $(-g)T^{ib}$ gives the full outward flux. The defect $P^b(t)-P^b(0)+\int_0^t\oint\tau^{ib}dS_i\,dt'$ tests Einstein evolution, interpolation and quadrature together. The finite-sphere LL gravitational flux contains near-field and gauge terms. The radiative flux above uses the independently measured Weyl field.
 
+### Expansion, shift and the energy dipole
+
+The fine-grid values at $t=2$ show three different responses in the same gauge. Here “ahead” is $z_++1$, toward the initial phantom lobe in the rest releases. The dipole is inside $R=8$.
+
+| Release | $\min\beta^z$ | $\max\beta^z$ | $-K$ ahead | $-K$ behind | $D_z$ |
+|---|---:|---:|---:|---:|---:|
+| Positive | −.00453 | +.00612 | +.00208 | +.0126 | −.00647 |
+| Screened | −.0106 | +.0115 | −.00664 | +.0222 | −.0178 |
+| Pulse | −.00794 | +.00933 | −.00291 | −.00237 | $5.0\times10^{-14}$ |
+
+The screened release briefly has contraction ahead and expansion behind. A shift and this expansion pattern can coexist with a dispersing payload. A sign change in $K$ alone does not establish geodesic transport.
+
+### Can this particular action hold a static payload?
+
+There is an analytic obstruction for regular static end states in this model. Suppose the metric is static with positive lapse, the two real fields share the static symmetry and vanish at infinity, and the slice is complete with no interior boundary. The positive scalar equation becomes $D_i(\alpha D^i\phi)=2\alpha\lambda\phi\chi^2$. Multiply by $\phi$ and integrate. Decay eliminates the surface term, giving
+
+$$
+\int \alpha\big(|D\phi|^2+2\lambda\phi^2\chi^2\big)\sqrt\gamma\,d^3x=0 .
+$$
+
+Both terms are nonnegative, so $\phi=0$. The remaining equation $D_i(\alpha D^i\chi)=0$ then gives $\chi=0$ by the same integration. Even exact mass screening supplies no static localized pair of symmetry-inheriting scalar fields. Time-dependent bound states and different actions require their own analysis.
+
+## Reproduction
+
+The local algebra check uses the Python standard library and writes no grid files.
+
+```sh
+python3 src/dynamical_warp.py smoke
+```
+
+For the complete campaign, export `REMOTE_HOST`, `REMOTE_DIR` (a dedicated absolute directory on the build host) and `REMOTE_PYTHON` (the absolute path to its interpreter). The remote environment needs NRPy 2.2026.10, NumPy, SymPy, SciPy, OpenMP GCC, and the memory-capped `swarm-build` wrapper. The client uses SSH, rsync, NumPy, SciPy and Matplotlib for the small diagnostic outputs. The runner generates and checks the kernels, evolves the nine resolution runs and the two controls, and writes the collected data, tables and figures to `RESULT_DIR`.
+
+```sh
+RESULT_DIR=warp-results bash src/warp_nr/campaign.sh
+```
+
+The individual `initial`, `build`, `verify` and `run` commands are also available on the compute host. For example, from the staged source directory, these commands repeat the fixed-amplitude refinement and one full evolution. Set `PYTHON` to the environment interpreter.
+
+```sh
+SWARM_MEM_MAX=24G ~/.local/bin/swarm-build env OPENBLAS_NUM_THREADS=1 \
+  "$PYTHON" dynamical_warp.py initial --case screened --amplitude .059859603301120036 --radial 117 --angular 48
+SWARM_MEM_MAX=24G ~/.local/bin/swarm-build "$PYTHON" dynamical_warp.py build
+SWARM_MEM_MAX=24G ~/.local/bin/swarm-build env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 \
+  "$PYTHON" dynamical_warp.py run --case screened --length 32 --nr 200 \
+  --end 14.5 --radii 6 8 10 --output runs/screened-200-shock.csv
+```
+
+The published archive contains one row per time and extraction sphere. `E_minus_abs` is the magnitude of the free phantom energy. `core_plus` and `core_minus` are fractions of the respective sector energies. `dipole_LL` includes gravitational energy, while `matter_dipole` uses only proper matter energy inside the sphere. `mat_*dot` and `ll_grav_*dot` are the matter and gravitational pieces of the finite-sphere balance. `gw_*dot` is the separate radiation estimate. Adding both gravitational columns would double count. The `out` columns integrate from the initial time by the trapezoid rule. The normalized proper-volume RMS constraints use Cartesian components for the momentum residual. `psi20` through `psi80` contain unscaled curvature with dimension inverse length squared. The Bondi table uses radius-scaled modes and Simpson integration from its first retarded time.
+
+```sh
+python3 src/warp_nr/radiation.py tables docs/data/dynamical-warp/series.csv.gz warp-results
+python3 src/warp_nr/radiation.py figure docs/data/dynamical-warp/series.csv.gz warp-results
+```

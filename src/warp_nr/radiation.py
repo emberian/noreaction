@@ -24,6 +24,7 @@ def collect(directory, destination):
             with path.open() as src:
                 rows = csv.DictReader(src)
                 times = []
+                initial = {}
                 for row in rows:
                     # Early output also recorded auxiliary mixed-index currents.
                     # The published matter ledger uses |g| T^{ai} in every run.
@@ -32,6 +33,16 @@ def collect(directory, destination):
                             for suffix in ("dot", "out"):
                                 name = "mat_" + charge + suffix
                                 row[name] = row.pop("ll_" + name)
+                    for charge in ("E", "P"):
+                        enclosed = float(row[charge + "_LL"])
+                        key = row["radius"], charge
+                        if row["t"] == "0.0":
+                            initial[key] = enclosed
+                        row["balance_" + charge] = (
+                            enclosed - initial[key]
+                            + float(row["mat_" + charge + "out"])
+                            + float(row["ll_grav_" + charge + "out"])
+                        )
                     full = dict(**info, **row)
                     if writer is None:
                         writer = csv.DictWriter(dest, fieldnames=list(full))
@@ -95,10 +106,13 @@ def infinity(series, case, nr, radii, degree, start=-5.0, stop=4.0, stride=0.062
 
     out["gw_Pdot23"] = cross(2)
     out["gw_Pdot"] = sum(cross(l) for l in range(2, 8))
-    for name in ("mat_E", "mat_P", "gw_E", "gw_P", "gw_Pdot23"):
-        col = name if name.endswith("23") else name + "dot"
-        integral = "gw_P23out" if name.endswith("23") else name + "out"
-        out[integral] = cumulative_simpson(out[col], x=u, initial=0)
+    for name in ("mat_E", "mat_P", "gw_E", "gw_P"):
+        out[name + "out"] = cumulative_simpson(out[name + "dot"], x=u, initial=0)
+    out["gw_P23out"] = cumulative_simpson(out["gw_Pdot23"], x=u, initial=0)
+    for charge, name in (("E", "energy"), ("P", "momentum")):
+        out["balance_" + charge] = (
+            out[name] - out[name][0] + out["mat_" + charge + "out"] + out["gw_" + charge + "out"]
+        )
     return out
 
 
@@ -151,6 +165,8 @@ def tables(path, dest):
                     "psi30",
                     "z_plus",
                     "P_LL",
+                    "balance_E",
+                    "balance_P",
                     "gw_Edot",
                     "gw_Pdot",
                     "mat_Pdot",
@@ -209,6 +225,33 @@ def figure(path, dest):
     fig.savefig(dest / "release-and-radiation.png", dpi=150)
     plt.close(fig)
 
+    fig, axes = plt.subplots(2, 2, figsize=(10, 6.5), layout="constrained")
+    asym = infinity(data, "positive", 240, (10, 12, 14, 16), 1)
+    for radius, color in zip((8, 12, 16), colors):
+        g = data["positive", 240, "shock", float(radius)]
+        u = g["t"] - radius - 2 * MASS["positive"] * np.log(radius / 10)
+        for axis, mode in zip(axes[0], ("psi20", "psi30")):
+            axis.plot(u, radius*g[mode], label=f"R = {radius}", color=color, lw=1.2)
+    for axis, mode in zip(axes[0], ("20", "30")):
+        axis.plot(asym["u"], asym["rpsi"+mode], "--", label="Extrapolated", color="black", lw=1)
+        axis.set_title(r"$R\,\Psi_4^{"+mode+r"}$", loc="left")
+        axis.set_xlim(-5, 4)
+        axis.set_xlabel("Retarded time")
+    axes[0, 0].legend(frameon=False, ncol=2, fontsize=8)
+    for n, color in zip((128, 160, 200), colors):
+        g = data["positive", n, "shock", 8.]
+        for axis, charge in zip(axes[1], ("E", "P")):
+            axis.plot(g["t"], g["balance_"+charge], label=f"{n} × {2*n}", color=color)
+    for axis, label in zip(axes[1], ("Energy", "Axial momentum")):
+        axis.set_title(label+" balance defect at R = 8", loc="left")
+        axis.set_xlabel("Coordinate time")
+    axes[1, 0].legend(frameon=False, fontsize=8)
+    for axis in axes.flat:
+        axis.grid(alpha=.2)
+        axis.ticklabel_format(axis="y", style="sci", scilimits=(-2, 2))
+    fig.savefig(dest / "extraction-and-balance.png", dpi=150)
+    plt.close(fig)
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
@@ -218,4 +261,6 @@ if __name__ == "__main__":
         cmd.add_argument("source", type=Path)
         cmd.add_argument("destination", type=Path)
     args = p.parse_args()
+    if args.op != "collect":
+        args.destination.mkdir(parents=True, exist_ok=True)
     {"collect": collect, "tables": tables, "figure": figure}[args.op](args.source, args.destination)
