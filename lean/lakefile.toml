@@ -1,0 +1,9 @@
+name = "NoReaction"
+version = "0.1.0"
+defaultTargets = ["NoReaction"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "NoReaction"
