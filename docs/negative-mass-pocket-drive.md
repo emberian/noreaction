@@ -45,6 +45,28 @@ $$
 $$
 The two slopes agree at the transition. Their infimum over admissible parameters is zero. If the infimum of derivatives is taken literally over *all differentiable families*, it is $-\infty$. Add a small spatial bump $s(H)\eta(z)$ to an affine segment $f$ of the outer bridge away from its endpoints and throat, in the isotropic representation below. For positive small $s$, it adds $4Ce\,s\int(f+s\eta)[\eta'']_+dz$ to $M_-$. The derivative with respect to $s$ is positive near zero. A bounded positive $s(H)$ can have arbitrarily steep negative derivative at a specified $H>0$, without changing any boundary data. In the requested weak-exterior regime and at fixed $t=e/2$, the cost is $2Ce(1-1/\sqrt2)+H+O(H^2/(Ce))$, with a *negative* quadratic correction. The change from $6.90\times10^{29}$ kg to $3.95\times10^{14}$ kg is a factor of $1.75\times10^{15}$.
 
+### Joint sharp cost of positive and negative proper mass
+
+For the same endpoint data define $P(I,t)=2CI(1+\sqrt{1-t/I})$. The componentwise sharp lower corner and total variation are
+$$
+\boxed{(\inf M_-,\inf M_+)=(F,P),\qquad \inf(M_++M_-)=P+F.}
+$$
+Both inequalities are strict for each smooth profile. The Pareto frontier of the **closure** of the attainable pairs consists of the single point $(F,P)$. The smooth class has no nondominated pair. More generally the infimum of $aM_-+bM_+$ is $aF+bP$ for $a,b\ge0$. In particular, allowing arbitrarily much negative mass cannot reduce the positive cost below $P$.
+
+**Proof.** Stop at the prescribed minimum $t$. Let $B$ be the largest radius between the flat ball and that throat, and split the path at a point attaining $B$. The initial slope is $+1$, so $B>I$ and this split is at a stationary sphere of mass $CB$. Write $w=4\pi R^2\mu$ and $m'=vw$. Away from a turning sphere the absolute proper mass measure is $|dm|/|v|$. A stationary interval itself carries $w=C$ and can only add to the positive cost.
+
+Introduce a nondecreasing primitive $g$ with $g(0)=0$ and derivative
+$$
+g'(m)=\frac{\mathbf1_{0<m<CB}}{\sqrt{1-m/(CB)}}.
+$$
+First truncate the derivative at a finite height. Since $R\le B$, $|v|g'(m)\le1$ wherever $0<m<CB$. Where $|v|>1$, $m<0$ and the weight vanishes. Thus $[w]_+\ge (g\circ m)'$ on increasing branches and $[w]_+\ge -(g\circ m)'$ on decreasing branches. At $v=0$, $m'=0$.
+
+Before the split, each connected component of $v<0$ begins and ends at a stationary sphere. Its net change in $g(m)$ is nonpositive because $m=CR$ at both ends and $R$ fell. The integral of $(g\circ m)'$ over $v>0$ therefore covers at least the full rise $g(CB)-g(0)$. After the split, each component of $v>0$ similarly contributes a nonnegative change. The integral of $-(g\circ m)'$ over $v<0$ covers at least $g(CB)-g(Ct)$. This argument allows infinitely many reversals. For the truncated weight the composite is absolutely continuous, its derivative vanishes almost everywhere on $v=0$, and the component integrals are absolutely summable. Removing the truncation by monotone convergence in the endpoint primitives gives
+$$
+ M_+\ \ge\ 2CB+2CB\sqrt{1-t/B}\ >\ P(I,t).
+$$
+The bound on $M_-$ already proved applies independently beyond the last stationary sphere. For joint sharpness use the two joins in §2. In the thin inner cap $R\to I$ uniformly and $v$ goes from $+1$ to $-\sqrt{1-t/I}$. Its positive cost tends to $2CI(1+\sqrt{1-t/I})$ by the shell identity $-4Ce\int ff''dz$. The bridge contributes zero proper mass and the outer join contributes only negative mass tending to $F$. This one sequence strictly improves both coordinates of any fixed admissible profile eventually.
+
 ## 2. Smooth profiles and static four-metrics
 
 Use dimensionless isotropic radius $z=r_{\rm iso}/e$, areal radius $R/e=f^2/z$, $f=z\psi$, spatial line factor $B=\psi^2$, and $d\ell=eB\,dz$. In this section set $e=1$ in all lengths, including $t,I,h$. Flat space and the two spatial Schwarzschild branches all have $f=az+b$. In particular $v=2zf'/f-1$. A matter layer obeys the proper mass identity $4\pi R^2\mu\,d\ell=-4Ce f f''\,dz$. In the exterior $f=z-q$ with $q=h/4$, and $A=(z+q)/(z-q)$. The matching coordinate is $z_e=(1+\sqrt{1+h})^2/4$. The exterior lapse is positive and the singular point at $z=q$ lies outside the exterior chart's domain.
@@ -81,6 +103,25 @@ For $H=10^9$ kg the sharp infimum at $t=0.5$ pm is $3.9440835(1)\,10^{14}$ kg. T
 The exact mass on the matching sphere is $-H$ for every row. Evaluation of $Ce(1-v_e^2)$ encloses it in $[-H\pm3\times10^{-18}H]$ at the CLI's 14-digit display precision. Exterior isotropic radii in pm are $1.0000000007426(1)$, $1.0000007426159(1)$ and $1.0007424782596(1)$ in increasing hull-mass order. All six charts have $\psi>0.8528$. The exterior alone has $\psi>0.9996$. The coordinate transformation everywhere is the inverse of $\ell=e\int_0^z B(u)du$, or $r_{\rm iso}(\ell)=ez_e\exp[-\int_{\ell}^{\ell_e}d\lambda/R(\lambda)]$ for $\ell>0$. The classical profiles have $\ell_e=51.2345721(1)$ m and the variational profiles $100.0977422(1)$ m. At $\ell=50.5$ m and $H=10^9$ kg, the inverse gives $r_{\rm iso}=2.5272716(1)\,10^{-13}$ m for the classical neck and $4.3276153(1)\,10^{-28}$ m for the variational neck. This distinguishes the proper radial coordinate from the areal radius in a region with several turning spheres.
 
 Python-FLINT 0.9.0 exposes certified quadrature as `acb.integral`. The code takes the real ball on real segments. The analytic callbacks use only polynomial and rational continuations. Real Arb subdivision proves the sign before integrating a clipped integrand, and bounds the entire contribution of any unresolved sign box by interval multiplication. A separate interval branch-and-bound encloses the continuous maximum of $K$ on each layer, with analytic bounds on all intervening vacuum-density regions. The fallback uses independent real quadrature and scalar maximization. [Python-FLINT quadrature API](https://python-flint.readthedocs.io/en/latest/acb.html#flint.acb.integral)
+
+For $H=10^9$ kg the variational example has $\inf(M_++M_-)=1.3465909215001(1)\,10^{29}$ kg and the rounded cap and shell together exceed it by $0.072615556486524(1)\%$. The classical profile exceeds its own fixed-throat total infimum by $2219.0943819413(1)\%$. Even as $t\downarrow0$, the positive infimum approaches $4CI$ for fixed $I$.
+
+### Affine radial null integral between the two turning spheres
+
+Take $ds^2=-A^2c^2dt^2+d\ell^2+R^2d\Omega^2$ and the future null ray moving toward increasing $\ell$. With $k^t(\infty)=1/c$, the Killing energy fixes $dt/d\lambda=1/(cA^2)$ and $d\lambda=A\,d\ell$ in meters. The cross section is $4\pi R^2$, so $\theta=2v/(AR)$. Spherical symmetry kills the shear and the radial null hypersurfaces have zero twist. Both endpoint expansions vanish. Integrating the affine null Raychaudhuri equation and using Einstein's equation gives the exact signed segment integral
+$$
+\mathcal I_{bt}=\int_b^t T_{ab}k^ak^b\,d\lambda
+=-\frac{c^4}{4\pi G}\int_b^t \left(\frac{d\log R}{d\lambda}\right)^2 d\lambda
+\ \le\ -\frac{c^4}{4\pi G}\frac{\log^2(R_b/R_t)}{\Delta\lambda}.
+$$
+Cauchy–Schwarz gives the last step. Equality would require constant logarithmic slope, incompatible with the two zero endpoint slopes and $R_b>R_t$. This finite segment contributes to the ANEC integral on a complete geodesic. The sign of a complete integral also depends on the rest of the ray. [Visser, Kar & Dadhich on radial null averaging](https://arxiv.org/abs/gr-qc/0301003)
+
+| Four-metric, $H=10^9$ kg | $R_b$ (m) | $\Delta\lambda$ (m) | $\mathcal I_{bt}$ (J/m²) | Cauchy–Schwarz upper bound (J/m²) |
+|---|---:|---:|---:|---:|
+| Classical | $50.009122935341(1)$ | $1.2216682362418(1)$ | $-2.2727886960451(1)\,10^{57}$ | $-8.3682400213977(1)\,10^{45}$ |
+| Variational | $50.030549088145(1)$ | $50.048865118451(1)$ | $-1.2841210364593(1)\,10^{55}$ | $-1.9997554825305(1)\,10^{44}$ |
+
+Arb isolates the turning points in the rounded cap and classical polynomial by enclosing $v$ or its derivative on each subinterval. The variational throat is analytic. The code integrates both the optical square and the stress contraction $(vA'/A-R'')/(AR)$ against $d\ell$, including the intervening bridge. Their signed enclosures agree. The classical and variational segments both lie entirely within the unit-lapse region for these examples.
 
 ## 3. Two regular bodies on one constraint slice
 

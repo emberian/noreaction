@@ -25,6 +25,11 @@ def infimum(throat, exterior, h):
     return 2 * (throat + h) / ((1 + h / x) ** 0.5 + (1 - throat / x) ** 0.5)
 
 
+def positive_infimum(interior, throat):
+    """Sharp positive proper mass divided by C, jointly sharp with infimum()."""
+    return 2 * interior * (1 + (1 - throat / interior) ** 0.5)
+
+
 @dataclass
 class Layer:
     name: str
@@ -246,12 +251,12 @@ def certified_peak(layer, arb, seed):
     return best.union(upper.max(best))
 
 
-def arb_integral(layer, i, l=0, r=1):
+def arb_integral(layer, i, l=0, r=1, integrands=quantities):
     from flint import acb, arb
 
     # All analytic continuations here are rational functions or polynomials.
     value = acb.integral(
-        lambda z, _: quantities(layer, z)[i], l, r, rel_tol=arb("1e-17"), abs_tol=arb("1e-20")
+        lambda z, _: integrands(layer, z)[i], l, r, rel_tol=arb("1e-17"), abs_tol=arb("1e-20")
     )
     if not value.is_finite() or not value.imag.contains(0):
         raise ArithmeticError("quadrature failed on " + layer.name)
@@ -318,6 +323,113 @@ def inverse_radius(p, target):
     raise ValueError("requested length outside the finite chart")
 
 
+def turning_parameter(layer, ball):
+    """Isolate the unique zero of v on a layer, checking uniqueness in Arb mode."""
+    if not ball:
+        from scipy.optimize import brentq
+
+        return brentq(lambda u: float(layer.geometry(u)[2]), 0, 1, xtol=1e-15)
+
+    from flint import arb
+
+    left, right = arb(0), arb(1)
+    sign = 1 if layer.geometry(left)[2] > 0 else -1
+    assert sign * layer.geometry(left)[2] > 0 and sign * layer.geometry(right)[2] < 0
+    # Exclude unobserved pairs of roots. On boxes that could contain zero,
+    # certify that every root crosses in the required direction.
+    forward = layer.geometry(right)[0] > layer.geometry(left)[0]
+    todo = [(left, right)]
+    while todo:
+        lo, hi = todo.pop()
+        _, _, v, dv, *_ = layer.geometry(lo.union(hi))
+        if v > 0 or v < 0 or (sign if forward else -sign) * dv < 0:
+            continue
+        if hi - lo < arb("1e-25"):
+            raise ArithmeticError("unresolved turning sphere")
+        mid = (lo + hi) / 2
+        todo.extend(((lo, mid), (mid, hi)))
+    for _ in range(110):
+        mid = (left + right) / 2
+        value = sign * layer.geometry(mid)[2]
+        if value > 0:
+            left = mid
+        elif value < 0:
+            right = mid
+        else:
+            break
+    return left.union(right)
+
+
+def affine_integrands(layer, u):
+    x, B, v, dv, _, A, Al, *_ = layer.geometry(u)
+    R = x * B
+    weight = B * layer.width
+    return (weight * A, weight / A * (v / R) ** 2, weight / (A * R) * (v * Al / A - dv))
+
+
+def affine_segment(kind, p, e, G, ball):
+    """Affine length, optical square and independent Einstein-tensor integral."""
+    if ball:
+        from flint import arb
+
+        def integrate(layer, i, l, r):
+            return arb_integral(layer, i, l, r, affine_integrands)
+
+        pi_value, log = arb.pi(), arb.log
+    else:
+        import mpmath as mp
+        from scipy.integrate import quad
+
+        def integrate(layer, i, l, r):
+            return quad(lambda u: float(affine_integrands(layer, mp.mpf(u))[i]), l, r,
+                        epsabs=1e-24, epsrel=3e-12, limit=200)[0]
+
+        pi_value, log = mp.pi, mp.log
+
+    cap = p.layers[0 if kind == "optimal" else 1]
+    ub = turning_parameter(cap, ball)
+    x, B, *_ = cap.geometry(ub)
+    radius_b = x * B
+    if kind == "optimal":
+        pieces = [(cap, ub, 1)]
+        a, b = p.bridge
+        l, r = cap.geometry(1)[0], p.throat_x
+        radius_t = 4 * a * b
+        # Vacuum-density bridge with A=1. y=1/(a*x+b) in both primitives.
+        length = a*a*(r-l) + 2*a*b*log(r/l) + b*b*(1/l-1/r)
+
+        def primitive(x):
+            y = 1 / (a*x+b)
+            return -y * (1 - 2*b*y + 4*(b*y)**2/3) / a
+
+        optical = primitive(r) - primitive(l)
+        # d(v/R)/dell = R''/R - (v/R)^2.
+        bridge_v = (a*l-b) / (a*l+b)
+        curvature = -optical + bridge_v * l / (a*l+b)**2
+    else:
+        poly = p.layers[0]
+        ut = turning_parameter(poly, ball)
+        x, B, *_ = poly.geometry(ut)
+        radius_t = x * B
+        pieces = [(poly, ut, 1), (cap, 0, ub)]
+        length = optical = curvature = 0
+
+    for layer, lo, hi in pieces:
+        length += integrate(layer, 0, lo, hi)
+        optical += integrate(layer, 1, lo, hi)
+        curvature += integrate(layer, 2, lo, hi)
+    factor = 299792458**4 / (4 * pi_value * G * e)
+    deficit = -factor * optical
+    upper = -factor * log(radius_b / radius_t)**2 / length
+    assert deficit < upper < 0
+    if ball:
+        assert (curvature + optical).contains(0)
+    else:
+        assert abs(curvature / optical + 1) < 1e-7
+    return dict(areal_equator_m=e * radius_b, areal_throat_m=e * radius_t,
+                affine_length_m=e * length, affine_Tkk_J_m2=deficit, affine_bound_J_m2=upper)
+
+
 def certify(kind, mass):
     from flint import arb, ctx
 
@@ -347,32 +459,16 @@ def certify(kind, mass):
     v = (p.re + p.q) / (p.re - p.q)
     adm = unit * (1 - v * v)
     assert adm.contains(-mass) and p.floor > 0 and p.re > p.q
-    if kind == "optimal":
-        z = p.throat_x
-        a, b = p.bridge
-        throat = (a * z + b) ** 2 / z
-    else:
-        # B*v on w <= 0.9 has derivative with the sign of -156+238w-81w^2.
-        # Beyond 0.9 the increasing B alone puts the polynomial radius above e.
-        polynomial = p.layers[0]
-        left, right = arb(0), arb("0.9") / (1 - arb(1) / 1024)
-        assert polynomial.geometry(left)[2] > 0 and polynomial.geometry(right)[2] < 0
-        assert polynomial.geometry(right)[1] / 4 > 1
-        for _ in range(90):
-            mid = (left + right) / 2
-            slope = polynomial.geometry(mid)[2]
-            if slope > 0:
-                left = mid
-            elif slope < 0:
-                right = mid
-            else:
-                break
-        z, B, *_ = polynomial.geometry(left.union(right))
-        throat = z * B
+    ray = affine_segment(kind, p, e, arb("6.67430e-11"), True)
+    throat = ray["areal_throat_m"] / e
     bound = unit * infimum(throat, arb(1), h)
+    pos_bound = unit * positive_infimum(50/e, throat)
+    excess = (total + 2*negative)*unit / (pos_bound + bound) - 1
     assert negative * unit > bound
+    assert (negative + total)*unit > pos_bound
     if kind == "optimal":
         assert negative * unit < bound * arb("1.005")
+        assert 0 < excess < arb("0.002")
     return dict(
         adm_kg=adm,
         negative_kg=negative * unit,
@@ -382,8 +478,11 @@ def certify(kind, mass):
         peak_K_m4=peak / e**4,
         ell_ext_m=length * e,
         r_iso_ext_m=p.re * e,
-        areal_throat_m=e * throat,
+        **ray,
         sharp_infimum_kg=bound,
+        positive_infimum_kg=pos_bound,
+        total_infimum_kg=pos_bound + bound,
+        total_mass_excess_percent=100 * excess,
         psi_lower_bound=p.floor,
         r_iso_at_50p5m=e * inverse_radius(p, arb("50.5") / e),
     )
@@ -440,6 +539,9 @@ def preview(kind, mass):
                     )
                     peak = max(peak, -opt.fun)
         v = (p.re + p.q) / (p.re - p.q)
+        ray = affine_segment(kind, p, e, mp.mpf("6.67430e-11"), False)
+        throat = ray["areal_throat_m"] / e
+        lower = unit * (positive_infimum(50/e, throat) + infimum(throat, 1, h))
         return dict(
             adm_kg=unit * (1 - v * v),
             negative_kg=negative * unit,
@@ -450,6 +552,9 @@ def preview(kind, mass):
             ell_ext_m=length * e,
             r_iso_ext_m=p.re * e,
             psi_lower_bound=p.floor,
+            total_infimum_kg=lower,
+            total_mass_excess_percent=100 * ((total + 2*negative)*unit/lower - 1),
+            **ray,
         )
 
 
