@@ -1,4 +1,8 @@
-import NoReaction.Basic
+module
+
+public import NoReaction.Basic
+
+@[expose] public section
 
 /-! Integrated Poincaré / ADM Landau–Lifshitz charges along one spatial axis, in units with `c = 1`. -/
 namespace NoReaction.MomentumLedger

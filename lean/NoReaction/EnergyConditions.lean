@@ -1,4 +1,8 @@
-import NoReaction.Basic
+module
+
+public import NoReaction.Basic
+
+@[expose] public section
 
 /-! Pointwise energy conditions in an orthonormal frame with signature `(−,+,+,+)`.
 The off-diagonal entry `flux` is the covariant component `T₀ₓ = Tₓ₀`. -/

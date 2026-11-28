@@ -44,8 +44,8 @@ Every outside claim and equation in `sources/47-claude-orions-arm.md` is treated
    - *"FTL in OA"* (`https://www.orionsarm.com/xcms.php?r=oa-faq&topic=FTL%20in%20OA`).
    - *"Why are certain things excluded?"* (`https://www.orionsarm.com/xcms.php?r=oa-faq&topic=Why%20are%20certain%20things%20excluded?`).
    - *"Why No Time Travel in OA"* by Steve Bowers (`https://www.orionsarm.com/page/240`, updated 2016-01-01).
-   - *"Wormholes and Causality"* by Jim Wisniewski (`https://www.orionsarm.com/page/322`). Checks only a single spacelike wormhole against light-speed return, missing two-wormhole Roman-ring CTCs (`docs/canon-axioms.md`).
-   - *"Traversable Lorentzian Wormholes: An Overview"* by Adam Getchell (2003, `https://www.orionsarm.com/fm_store/TraversableLorenzianWormholes-Overview.pdf`, 12 pp.) and *"Wormholes - A Layman's Guide"* (`https://www.orionsarm.com/eg-article/48545a0f6352a`).
+   - *"Wormholes and Causality"* by Jim Wisniewski (`https://www.orionsarm.com/page/322`). Diagrams only a single spacelike wormhole against subluminal return (`docs/canon-axioms.md` §2.3).
+   - *"Traversable Lorentzian Wormholes: An Overview"* by Adam Getchell (2003, `https://www.orionsarm.com/fm_store/TraversableLorenzianWormholes-Overview.pdf`, 12 pp.) and *"Wormholes - A Layman's Guide"* (`https://www.orionsarm.com/eg-article/48545a0f6352a`), which explicitly discusses multi-wormhole Roman time-machine configurations and chronology-horizon disruption.
    - *"Wormhole Bus"* by M. Alan Kazlev and Steve Bowers (`https://www.orionsarm.com/eg-article/47003b750f81a`, 2001-12-12).
    - *"Bekenstein Bound"* by Anders Sandberg (`https://www.orionsarm.com/eg-article/460c382e16353`, 2001-10-08).
    - *"Bremermann's Limit"* by Mike Parisi and Steve Bowers (`https://www.orionsarm.com/eg-article/4611947064514`, 2007-12-31). Explicitly enforces Bremermann's limit down to the $10^{-24}\text{ g}$ proton scale, directly contradicting `oa_canon.html` bullet `I3`.

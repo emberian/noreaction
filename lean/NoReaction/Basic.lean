@@ -1,4 +1,8 @@
-import Std
+module
+
+public import Std
+
+@[expose] public section
 
 /-! Exact ordered-field estimates over `Rat` shared across the momentum ledger,
 pointwise energy conditions, FTL trilemma, and propellantless-drive classifier. -/

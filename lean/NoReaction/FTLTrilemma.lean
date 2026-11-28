@@ -1,4 +1,8 @@
-import NoReaction.Basic
+module
+
+public import NoReaction.Basic
+
+@[expose] public section
 
 /-! Exact orthochronous boosts `SO⁺(1,1; ℚ)` and the FTL–Relativity–Causality trilemma (`c = 1`). -/
 namespace NoReaction.FTLTrilemma

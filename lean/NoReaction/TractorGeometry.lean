@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Order.Chebyshev
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.FunProp
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.Positivity
@@ -156,6 +158,61 @@ theorem tripod_achieves_zero_tide_and_bound {G m R : ℝ} (hg : 0 < G) (hm : 0 <
     fin_cases i <;> fin_cases j <;> simp [tidalTensor, weight, orthogonalTripod, Fin.sum_univ_three] <;> ring
   · simp [gravField, strength, orthogonalTripod]
     ring
+
+/-! ### Continuous Positive-Shell Open-Ball Uniformity Bound (`1 / 3` vs. `1 / √3`)
+On an open interior ball, harmonic continuation forces a spherical shell's uniform-field
+surface density to take the monopole + dipole form `σ(u) = σ₀ * (1 + b * u)` for
+`u = cos θ ∈ [-1, 1]`. Nonnegativity of surface mass density forces `|b| ≤ 1` and caps the
+normalized axial field ratio at `1 / 3` (attained at `b = 1`), strictly below the single-point
+zero-tide bound `1 / √3`. -/
+
+theorem shell_axial_ratio {σ₀ : ℝ} (hσ : σ₀ ≠ 0) (b : ℝ) :
+    (∫ u in (-1:ℝ)..1, σ₀ * (1 + b * u) * u) /
+      (∫ u in (-1:ℝ)..1, σ₀ * (1 + b * u)) = b / 3 := by
+  have hden_eq : (fun u : ℝ => σ₀ * (1 + b * u)) =
+      (fun u : ℝ => σ₀ + (σ₀ * b) * u) := by ext u; ring
+  have hnum_eq : (fun u : ℝ => σ₀ * (1 + b * u) * u) =
+      (fun u : ℝ => σ₀ * u + (σ₀ * b) * u ^ 2) := by ext u; ring
+  rw [hden_eq, hnum_eq]
+  have i_const : IntervalIntegrable (fun _ : ℝ => σ₀) MeasureTheory.volume (-1) 1 :=
+    continuous_const.intervalIntegrable _ _
+  have i_lin1 : IntervalIntegrable (fun u : ℝ => (σ₀ * b) * u) MeasureTheory.volume (-1) 1 :=
+    (continuous_const.mul continuous_id).intervalIntegrable _ _
+  have i_lin2 : IntervalIntegrable (fun u : ℝ => σ₀ * u) MeasureTheory.volume (-1) 1 :=
+    (continuous_const.mul continuous_id).intervalIntegrable _ _
+  have i_sq : IntervalIntegrable (fun u : ℝ => (σ₀ * b) * u ^ 2) MeasureTheory.volume (-1) 1 :=
+    (continuous_const.mul (continuous_id.pow 2)).intervalIntegrable _ _
+  rw [intervalIntegral.integral_add i_const i_lin1,
+    intervalIntegral.integral_add i_lin2 i_sq,
+    intervalIntegral.integral_const]
+  simp only [intervalIntegral.integral_const_mul, integral_id, integral_pow, smul_eq_mul]
+  norm_num
+  field_simp [hσ]
+
+theorem positive_shell_uniform_tractor_bound {σ₀ b : ℝ} (hσ : 0 < σ₀)
+    (hpos : ∀ u ∈ Set.Icc (-1:ℝ) 1, 0 ≤ σ₀ * (1 + b * u)) :
+    |b| ≤ 1 ∧
+    |(∫ u in (-1:ℝ)..1, σ₀ * (1 + b * u) * u) /
+      (∫ u in (-1:ℝ)..1, σ₀ * (1 + b * u))| ≤ 1 / 3 := by
+  have hm1 : 0 ≤ 1 + b * (-1) :=
+    (mul_nonneg_iff_of_pos_left hσ).mp (hpos (-1) ⟨by norm_num, by norm_num⟩)
+  have hp1 : 0 ≤ 1 + b * 1 :=
+    (mul_nonneg_iff_of_pos_left hσ).mp (hpos 1 ⟨by norm_num, by norm_num⟩)
+  have hb : |b| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
+  refine ⟨hb, ?_⟩
+  rw [shell_axial_ratio hσ.ne' b, abs_div, show |(3:ℝ)| = 3 by norm_num]
+  linarith
+
+theorem positive_shell_bound_tight {σ₀ : ℝ} (hσ : 0 < σ₀) :
+    (∀ u ∈ Set.Icc (-1:ℝ) 1, 0 ≤ σ₀ * (1 + (1:ℝ) * u)) ∧
+    (∫ u in (-1:ℝ)..1, σ₀ * (1 + (1:ℝ) * u) * u) /
+      (∫ u in (-1:ℝ)..1, σ₀ * (1 + (1:ℝ) * u)) = 1 / 3 ∧
+    |(∫ u in (-1:ℝ)..1, σ₀ * (1 + (1:ℝ) * u) * u) /
+      (∫ u in (-1:ℝ)..1, σ₀ * (1 + (1:ℝ) * u))| = 1 / 3 := by
+  refine ⟨fun u hu => mul_nonneg hσ.le (by linarith [hu.1]), ?_, ?_⟩
+  · simpa using shell_axial_ratio hσ.ne' 1
+  · rw [shell_axial_ratio hσ.ne' 1]
+    norm_num
 
 end
 end NoReaction.TractorGeometry
