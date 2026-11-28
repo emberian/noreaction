@@ -128,31 +128,39 @@ def _solve_modes(spin, modes, frequencies, mu, g, metric_charge, order, far_scal
     # Factor exp(-ip r*) on the inner interval. Switch to the physical
     # wave outside so arbitrarily slow particles accumulate the Coulomb
     # phase rather than the much faster artificial horizon carrier phase.
+    single = w.size == 1
+    freq, label, charge, momentum, horizon_freq, angular = (
+        (v.item() if single else v) for v in (w, mode, g, k, p, ell2))
+    exponential, root = (exp, sqrt) if single else (np.exp, np.sqrt)
     def advance(state, start, finish, inner):
+        if single:
+            start, finish = np.asarray(start).item(), np.asarray(finish).item()
         span = finish-start
         def rhs(t, flat):
-            offset = gap*np.exp(start+t*span)
+            offset = gap*exponential(start+t*span)
             r = horizon + offset
             inv = 1/r
             f = offset*(offset+gap)*inv**2
             jac = span*r**2/(offset+gap)
-            a, b = flat.reshape(shape)
-            shift = g*offset*inv/horizon
+            a, b = flat if single else flat.reshape(shape)
+            shift = charge*offset*inv/horizon
             if spin == 0.5:
-                mix = np.sqrt(f)*(mode*inv+1j*mu)
-                energy = shift if inner else w-g*inv
+                mix = root(f)*(label*inv+1j*mu)
+                energy = shift if inner else freq-charge*inv
                 da = -1j*energy*a + mix*b
-                db = mix.conj()*a + 1j*(energy + (2*p if inner else 0))*b
+                db = mix.conjugate()*a + 1j*(energy + (2*horizon_freq if inner else 0))*b
             else:
-                barrier = f*inv**2*(ell2+2*(1-spin**2)*inv -
+                barrier = f*inv**2*(angular+2*(1-spin**2)*inv -
                                       (2*q2*inv**2 if spin == 0 else 0))
                 if inner:
                     da = b
-                    db = (barrier+f*mu**2-shift*(2*p+shift))*a+2j*p*b
+                    db = (barrier+f*mu**2-shift*(2*horizon_freq+shift))*a+2j*horizon_freq*b
                 else:
                     da = b
-                    db = (barrier - k**2 + (2*w*g-2*mu**2)*inv
-                          + (q2*mu**2-g*g)*inv**2)*a
+                    db = (barrier - momentum**2 + (2*freq*charge-2*mu**2)*inv
+                          + (q2*mu**2-charge**2)*inv**2)*a
+            if single:
+                return jac*da, jac*db
             return np.array([jac*da, jac*db]).ravel()
         result = solve_ivp(rhs, (0, 1), state.ravel(), method='DOP853', rtol=rtol,
                            atol=rtol*0.002, t_eval=[1.])
@@ -182,7 +190,10 @@ def matched_threshold(spin, fraction, **settings):
     hi = 0.5
     while residual(hi) < 0:
         hi *= 2
-    return 8*pi*brentq(residual, 1e-6, hi, xtol=5e-15)
+    lo = min(.05, hi/2)
+    while residual(lo) > 0:
+        lo *= .5
+    return 8*pi*brentq(residual, lo, hi, xtol=min(5e-15, lo*1e-13))
 
 
 def angular_sum(spin, w, mu=0., coupling=0., metric_charge=0., *,
@@ -416,6 +427,20 @@ def cap_absorption(spin, w, half_angle, pupil, modes=12):
     return captured, min(1., captured + max(0., 1-fractions.sum()))
 
 
+def capture_ceiling(mode_sum, half_angle, k_sigma=0.):
+    """Aperture and Gaussian centering bounds for neutral absorption.
+
+    mode_sum is the complete per-helicity sum of (2j+1) Gamma_j. k_sigma
+    uses physical wavenumber times one Cartesian standard deviation. A
+    truncated mode sum alone does not bound its omitted transmission tail.
+    """
+    if mode_sum < 0 or k_sigma < 0 or not 0 < half_angle <= pi:
+        raise ValueError("Invalid absorption, aperture or uncertainty.")
+    b = k_sigma**2
+    coherence = -expm1(-2*b)/(2*b) if b else 1.
+    return min(1., mode_sum*np.sin(half_angle/2)**2, mode_sum*coherence)
+
+
 def independent_massless(spin, mode, w, degree=70):
     """Independent Schwarzschild check using Arb Taylor arithmetic and mpmath.
 
@@ -538,11 +563,11 @@ def hot_currents(Z, *, nodes=64, modes=7, tail=36.):
     return emitted, diffusion, *total
 
 
-def standard_model_currents(mass, Z, *, nodes=48, modes=7, tail=32.,
-                            massless_below=.01, rtol=3e-9):
+def _standard_model_fluxes(mass, Z, *, nodes=48, modes=7, tail=32.,
+                            massless_below=.01, rtol=3e-9, charged_only=False):
     """Finite-mass free-field Standard Model in a quasistatic RN exterior.
 
-    Returns the same five dimensionless moments as hot_currents. Species with
+    Returns three spectral moments grouped by signed particle charge. Species with
     (rest energy - horizon chemical potential)/kT > tail are omitted on that
     sign. massless_below is the adjustable rest-energy/kT cutoff for the hot
     limit. Setting it to zero integrates each retained massive field. The
@@ -572,8 +597,10 @@ def standard_model_currents(mass, Z, *, nodes=48, modes=7, tail=32.,
     def moments(spin, mu, g):
         return emission_moments(spin, mu, g, metric, nodes=nodes, modes=modes,
                                 tail=tail, rtol=rtol)
-    total = np.zeros(5)
+    fluxes = {}
     for spin, rest, q, states in species:
+        if charged_only and q == 0:
+            continue
         mu = to_mu*rest
         for signed in ((q, -q) if q else (0.,)):
             g = signed*alpha*Z
@@ -585,11 +612,17 @@ def standard_model_currents(mass, Z, *, nodes=48, modes=7, tail=32.,
                     flux = (2*flux + moments(0, 0., g))/3
             else:
                 flux = moments(spin, mu, g)
-            total += states*np.r_[signed*flux[0], signed**2*flux[0], flux]
-    return total
+            fluxes[signed] = fluxes.get(signed, 0.) + states*flux
+    return fluxes
 
 
-def hot_charge_distribution(z_limit=24, knots=9, **quadrature):
+def standard_model_currents(mass, Z, **quadrature):
+    """Charge, charge jump second moment, number, energy and recoil in natural units."""
+    fluxes = _standard_model_fluxes(mass, Z, **quadrature)
+    return sum(np.r_[q*f[0], q*q*f[0], f] for q, f in fluxes.items())
+
+
+def charge_distribution(z_limit=24, knots=9, mass=None, **quadrature):
     """Stationary charge law on the free-parton lattice Z=n/3.
 
     Interpolate single-state rates versus qQ. Reflect jumps that leave the
@@ -602,20 +635,34 @@ def hot_charge_distribution(z_limit=24, knots=9, **quadrature):
         raise ValueError("Choose a positive lattice extent and at least three knots.")
     nmax = int(3*z_limit)
     z = np.arange(-nmax, nmax+1)/3
-    grid = np.linspace(-alpha*z_limit, alpha*z_limit, knots)
-    # Every fermion species shares one dimensionless rate curve.
-    curves = {s: PchipInterpolator(grid, [emission_moments(s, coupling=g,
-                          **quadrature)[0] for g in grid]) for s in (0, .5, 1)}
+    grid = np.linspace(-z_limit, z_limit, knots)
+    if mass is None:
+        # Every hot fermion species shares one dimensionless rate curve.
+        curves = {s: PchipInterpolator(alpha*grid, [emission_moments(s, coupling=alpha*u,
+                              **quadrature)[0] for u in grid]) for s in (0, .5, 1)}
+        rates = {}
+        for s, charge, n in HOT_CHARGED:
+            for q in (charge, -charge):
+                rates[q] = rates.get(q, 0.) + n*curves[s](alpha*q*z)
+    else:
+        # Charge conjugation supplies the negative half of the rate grid.
+        samples = [None]*knots
+        for i in range(knots//2, knots):
+            sample = _standard_model_fluxes(mass, grid[i], charged_only=True, **quadrature)
+            samples[i] = sample
+            samples[knots-1-i] = {-q: f for q, f in sample.items()}
+        rates = {}
+        for q in (1., -1., 2/3, -2/3, 1/3, -1/3):
+            counts = [sample[q][0] if q in sample else 0. for sample in samples]
+            rates[q] = PchipInterpolator(grid, counts)(z)
     state = np.arange(z.size)
     rows, cols, data = [], [], []
-    for s, charge, n in HOT_CHARGED:
-        for q in (charge, -charge):
-            target = state-round(3*q)
-            keep = (target >= 0) & (target < z.size)
-            rates = n*curves[s](alpha*q*z[keep])
-            rows.extend([target[keep], state[keep]])
-            cols.extend([state[keep], state[keep]])
-            data.extend([rates, -rates])
+    for q, rate in rates.items():
+        target = state-round(3*q)
+        keep = (target >= 0) & (target < z.size)
+        rows.extend([target[keep], state[keep]])
+        cols.extend([state[keep], state[keep]])
+        data.extend([rate[keep], -rate[keep]])
     generator = coo_matrix((np.concatenate(data), (np.concatenate(rows), np.concatenate(cols))),
                            shape=(z.size, z.size)).tolil()
     generator[-1, :] = 1.
@@ -626,11 +673,17 @@ def hot_charge_distribution(z_limit=24, knots=9, **quadrature):
                 boundary_layer_mass=float(prob[abs(z)>z_limit-1].sum()))
 
 
-def hot_balance(Z, x, **quadrature):
-    """dZ/d(t/M) at constant mass with positive unit charge per absorbed particle."""
+def charge_balance(Z, x, mass=None, **quadrature):
+    """Mass-trim dZ/d(t/M), with fixed E_feed = x*hbar/(8*pi*t_g).
+
+    x uses the Schwarzschild temperature at this mass, including on RN.
+    """
     if x <= 0:
         raise ValueError("Feed energy/kT must be positive.")
-    outgoing, _, _, power, _ = hot_currents(Z, **quadrature)
+    if mass is None:
+        outgoing, _, _, power, _ = hot_currents(Z, **quadrature)
+    else:
+        outgoing, _, _, power, _ = standard_model_currents(mass, Z, **quadrature)
     return 8*pi*power/x - outgoing
 
 
@@ -674,12 +727,101 @@ def architecture_scales(mass, distance, power, number_rate, recoil_rate,
     )
 
 
+def reference_plane(mass, distance, charged_moments):
+    """Smooth SEM luminosity with the hot spectral shape for extrapolation."""
+    from kugelblitz_control import growth, rate
+    _, _, number, energy, squared = charged_moments
+    scale = hbar*c**3/(G*mass)
+    power = rate(mass)*c**2
+    return architecture_scales(mass, distance, power, power*number/(scale*energy),
+                               power*scale*squared/(c**2*energy), growth(mass),
+                               ship_mass=mass, charge=4.)
+
+
+def draw_plane(filename):
+    """Illustrative boundaries for fixed assumptions specified in the figure."""
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import LogLocator
+    masses = np.geomspace(1e4, 1e11, 240)
+    distance = np.geomspace(.01, 1e5, 180)
+    hot = hot_currents(0.)
+    rows = [reference_plane(m, 1., hot) for m in masses]
+    def column(key):
+        return np.array([r[key] for r in rows])
+    flux_limit = 1e8
+    d_heat = np.sqrt(column("wall_flux_W_m2")/flux_limit)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.8), sharex=True, sharey=True,
+                             layout="constrained")
+    for ax in axes:
+        ax.set(xscale="log", yscale="log", xlim=(1e4, 1e11), ylim=(.01, 1e5),
+               xlabel="Hole mass (kg)")
+        ax.xaxis.set_major_locator(LogLocator(base=10, numticks=5))
+        ax.grid(True, which="major", color="#d4dadf", linewidth=.6, zorder=0)
+        ax.axhline(32186.88, color="#737373", linestyle=":", linewidth=1.)
+    axes[0].set_ylabel("Standoff (m)")
+    accel = .2*9.80665
+    ax = axes[0]
+    ax.set_title("Unfed · gravitational coupling")
+    boundary = np.sqrt(G*masses/accel)
+    ax.plot(masses, boundary, color="#27519a", label="Gravity ceiling")
+    can_thrust = column("acceleration_bound_m_s2") >= accel
+    cutoff = np.interp(np.log(accel), np.log(column("acceleration_bound_m_s2")[::-1]),
+                       np.log(masses[::-1]))
+    ax.axvline(np.exp(cutoff), color="#7b4792", label="Radiation thrust ceiling")
+    ax.fill_between(masses, .01, np.maximum(.01, boundary), where=can_thrust,
+                    color="#d9e6f6", label="Both force bounds pass")
+    ax.plot(masses, d_heat, "--", color="#a64528", label="Wall heat floor")
+    ax = axes[1]
+    ax.set_title("Neutral · centered feed")
+    dx = column("recoil_ceiling_m")
+    dm = column("delay_ceiling_m")
+    ax.plot(masses, dm, color="#7b4792", label="Proportional delay ceiling")
+    ax.plot(masses, dx, color="#27519a", label="RMS offset equals capture radius")
+    ax.plot(masses, d_heat, "--", color="#a64528", label="Wall heat floor")
+    ax.fill_between(masses, d_heat, np.minimum(dx, dm), where=d_heat<np.minimum(dx, dm),
+                    color="#dcebdc", label="Three specified cuts pass")
+    ax = axes[2]
+    ax.set_title("Charged · recoil impulse")
+    required = np.sqrt(column("recoil_kg2_m2_s3")[None, :]/(2*distance[:, None]/c))/(e*1e9)
+    contour = ax.contour(masses, distance, np.log10(required), levels=[0, 2, 4, 6, 8, 10, 12, 14],
+                         colors="#27519a", linewidths=1.2)
+    midpoints = []
+    for segments in contour.allsegs:
+        for segment in segments:
+            visible = segment[(segment[:, 0] > 2e4) & (segment[:, 0] < 6e10)
+                              & (segment[:, 1] > .08) & (segment[:, 1] < 3e4)]
+            if len(visible):
+                midpoints.append(visible[len(visible)//2])
+                break
+    ax.clabel(contour, manual=midpoints, fmt=lambda k: f"$10^{{{int(k)}}}$", fontsize=8)
+    ax.plot(masses, d_heat, "--", color="#a64528", label="Wall heat floor")
+    ax.plot([], [], color="#27519a", label="Required charge |Z|")
+    for ax in axes:
+        ax.legend(loc="lower right", fontsize=7.2, framealpha=.95)
+    fig.suptitle("Black-hole propulsion bounds at equal hull and hole mass\n"
+                 "0.2 g thrust target  ·  100 MW/m² heat ceiling  ·  1 GV/m electric field  ·  dotted line at 20 miles",
+                 fontsize=12)
+    fig.savefig(filename, dpi=160)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_subparsers(dest="command", required=True)
     group.add_parser("thresholds")
+    plane = group.add_parser("plane", help="plot the reference architecture boundaries")
+    plane.add_argument("filename")
+    point = group.add_parser("point", help="reference SEM and hot-shape SI scales")
+    point.add_argument("mass", type=float)
+    point.add_argument("distance", type=float)
     group.add_parser("powers")
-    group.add_parser("stationary", help="unfed hot free-field charge distribution")
+    law = group.add_parser("stationary", help="unfed free-field charge distribution")
+    law.add_argument("--mass-kg", type=float)
+    balance = group.add_parser("balance", help="root of constant-mass positive-feed charge drift")
+    balance.add_argument("x", type=float, help="absorbed energy/kT")
+    balance.add_argument("lo", type=float, help="lower charge bracket")
+    balance.add_argument("hi", type=float, help="upper charge bracket")
+    balance.add_argument("--mass-kg", type=float)
     group.add_parser("independent", help="compare the two radial solvers at the thresholds")
     rate = group.add_parser("charge", help="hot test-field charge and energy flux")
     rate.add_argument("Z", type=float)
@@ -692,7 +834,11 @@ def main():
     mode.add_argument("--coupling", type=float, default=0.)
     mode.add_argument("--metric-charge", type=float, default=0.)
     args = parser.parse_args()
-    if args.command == "mode":
+    if args.command == "plane":
+        draw_plane(args.filename)
+    elif args.command == "point":
+        print(reference_plane(args.mass, args.distance, hot_currents(0.)))
+    elif args.command == "mode":
         print(scatter(args.spin, args.label, args.w, args.mu, args.coupling, args.metric_charge))
     elif args.command == "charge":
         print("emitted charge, jump variance rate, number, power, squared momentum")
@@ -700,7 +846,10 @@ def main():
                     standard_model_currents(args.mass_kg, args.Z))
         print(*currents)
     elif args.command == "stationary":
-        print(hot_charge_distribution())
+        print(charge_distribution(mass=args.mass_kg))
+    elif args.command == "balance":
+        print(brentq(lambda z: charge_balance(z, args.x, args.mass_kg), args.lo, args.hi,
+                     xtol=1e-6))
     elif args.command == "powers":
         print("spin     M Ndot          M^2 power       M^3 recoil")
         for s in (0, .5, 1, 2):
