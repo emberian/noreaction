@@ -336,18 +336,32 @@ def verify_void_mote_axisymmetric_adm() -> Dict[str, str]:
     assert sp.simplify(p_xi_alc - 3 * rho_alc) == 0, (
         f"Alcubierre p_xi = 3*rho identity failed! Got {p_xi_alc} vs {3*rho_alc}"
     )
-    # On the symmetry plane xi = 0 (where df/dxi = 0 and d^2f/dxi^2 = 0) at constant velocity:
-    eq_plane_subs = {
+    # On the symmetry plane xi = 0 at constant velocity:
+    # Note that for a cylindrical wall (d^2f/dxi^2 = 0), p_rho = -rho and p_phi = +rho;
+    # whereas for a spherical wall f = F(sqrt(xi^2 + rc^2)), df/dxi|_{xi=0} = 0 while
+    # d^2f/dxi^2|_{xi=0} = F'(rc) / rc != 0, adding +v_s^2*(1 - F)*F'(rc)/(8*pi*rc) to both p_rho and p_phi!
+    eq_cyl_subs = {
         dvs: 0,
         sp.diff(f, xi, 2): 0,
         sp.diff(f, xi): 0,
         sp.diff(f, rc, xi): 0,
     }
-    assert sp.simplify(p_rc_alc.subs(eq_plane_subs) + rho_alc) == 0, (
-        f"Equatorial p_rho = -rho failed: {p_rc_alc.subs(eq_plane_subs)} vs {-rho_alc}"
+    assert sp.simplify(p_rc_alc.subs(eq_cyl_subs) + rho_alc) == 0, (
+        f"Cylindrical p_rho = -rho failed: {p_rc_alc.subs(eq_cyl_subs)} vs {-rho_alc}"
     )
-    assert sp.simplify(p_ph_alc.subs(eq_plane_subs) - rho_alc) == 0, (
-        f"Equatorial p_phi = +rho failed: {p_ph_alc.subs(eq_plane_subs)} vs {rho_alc}"
+    assert sp.simplify(p_ph_alc.subs(eq_cyl_subs) - rho_alc) == 0, (
+        f"Cylindrical p_phi = +rho failed: {p_ph_alc.subs(eq_cyl_subs)} vs {rho_alc}"
+    )
+    F_rad = sp.Function("F")(sp.sqrt(xi**2 + rc**2))
+    sph_corr = vs**2 * (1 - sp.Function("F")(rc)) * sp.diff(sp.Function("F")(rc), rc) / (8 * sp.pi * rc)
+    p_rc_sph_xi0 = sp.simplify(p_rc_alc.subs({dvs: 0, f: F_rad}).subs(xi, 0))
+    p_ph_sph_xi0 = sp.simplify(p_ph_alc.subs({dvs: 0, f: F_rad}).subs(xi, 0))
+    rho_sph_xi0 = sp.simplify(rho_alc.subs({f: F_rad}).subs(xi, 0))
+    assert sp.simplify(p_rc_sph_xi0 - (-rho_sph_xi0 + sph_corr)) == 0, (
+        f"Spherical equatorial p_rho failed: {p_rc_sph_xi0}"
+    )
+    assert sp.simplify(p_ph_sph_xi0 - (rho_sph_xi0 + sph_corr)) == 0, (
+        f"Spherical equatorial p_phi failed: {p_ph_sph_xi0}"
     )
 
     # Verify exact cylindrical total-derivative identity for Eulerian x-momentum density at A=1:
@@ -657,8 +671,10 @@ def evaluate_vdb_neck_high_precision(
         "w_peak": mp.nstr(w_peak, 12),
         "rho_min_times_delta2": mp.nstr(rho_min_dimless, 8),
         "E_II_neg_kg": mp.nstr(e_neg_geom * C2_OVER_G, 8),
+        "E_II_neg_kg_full": mp.nstr(e_neg_geom * C2_OVER_G, 48),
         "E_II_neg_Msun": mp.nstr(e_neg_geom * C2_OVER_G / M_SUN_KG, 6),
         "E_II_pos_kg": mp.nstr(e_pos_geom * C2_OVER_G, 8),
+        "E_II_pos_kg_full": mp.nstr(e_pos_geom * C2_OVER_G, 48),
         "E_II_pos_Msun": mp.nstr(e_pos_geom * C2_OVER_G / M_SUN_KG, 6),
         "M_ADM_kg": mp.nstr(m_adm_geom * C2_OVER_G, 6),
         "w_throat": mp.nstr(w_throat, 10),
@@ -762,14 +778,16 @@ def evaluate_void_mote_regimes() -> List[Dict[str, object]]:
                 mp.mpf(str(c.delta_neck_m)),
                 c.vdb_poly_n,
             )
-            e_vdb_neg_kg = mp.mpf(vdb_res["E_II_neg_kg"])
-            e_vdb_pos_kg = mp.mpf(vdb_res["E_II_pos_kg"])
+            e_vdb_neg_kg = mp.mpf(vdb_res["E_II_neg_kg_full"])
+            e_vdb_pos_kg = mp.mpf(vdb_res["E_II_pos_kg_full"])
         else:
             e_vdb_neg_kg = mp.mpf(0)
             e_vdb_pos_kg = mp.mpf(0)
 
-        total_alc_neg_kg = e_c2_alc_kg + e_vdb_neg_kg + e_esaa_lapse_nec_kg
-        total_nat_neg_kg = e_c2_nat_kg + e_vdb_neg_kg + e_esaa_lapse_nec_kg
+        # Keep Eulerian negative-energy integrals (rho < 0) strictly distinct from the static ESAA
+        # radial NEC integral int(rho + p_r) dV (where Eulerian rho = 0 identically!):
+        total_alc_neg_kg = e_c2_alc_kg + e_vdb_neg_kg
+        total_nat_neg_kg = e_c2_nat_kg + e_vdb_neg_kg
 
         results.append({
             "case": c.name,
